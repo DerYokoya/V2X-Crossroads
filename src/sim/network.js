@@ -275,7 +275,7 @@ export function samplePath(path, s) {
  * @returns {Map<string, string[]>} zoneId -> conflicting zoneIds
  */
 export const ZONE = Object.freeze({
-  TAIL_LENGTH: 30, // m of inbound lane treated as junction-adjacent queue
+  TAIL_LENGTH: 8, // m of inbound lane treated as junction-adjacent queue
   HEAD_LENGTH: 15, // m of outbound lane treated as junction exit area
   // Required centerline clearance. Straight zones only need room for vehicle
   // widths; any pair involving a turning path needs extra room because a
@@ -305,12 +305,18 @@ export function computeMovementConflicts(network) {
     zones.push({ id, kind, pts, turn, ...extra });
   };
   for (const [id, m] of Object.entries(network.movements)) {
-    addZone(id, 'movement', m, 0, m.length, { fromLane: m.fromLane, toLane: m.toLane });
+    addZone(id, 'movement', m, 0, m.length, {
+      fromLane: m.fromLane,
+      toLane: m.toLane,
+      approach: m.approach,
+      movType: m.type,
+    });
   }
   for (const [id, lane] of Object.entries(network.lanes)) {
     if (lane.kind === 'inbound') {
       addZone(`tail:${id}`, 'tail', lane, Math.max(0, lane.length - ZONE.TAIL_LENGTH), lane.length, {
         laneId: id,
+        approach: lane.approach,
       });
     } else {
       addZone(`head:${id}`, 'head', lane, 0, Math.min(ZONE.HEAD_LENGTH, lane.length), { laneId: id });
@@ -327,8 +333,16 @@ export function computeMovementConflicts(network) {
     // head of its own toLane: every vehicle using it passes through those.
     if (other.kind === 'tail' && other.laneId === mov.fromLane) return true;
     if (other.kind === 'head' && other.laneId === mov.toLane) return true;
+    // Straight movements stay in their lane corridor and never sweep into an
+    // adjacent approach's queue, so inbound tails cannot conflict with them.
+    // Turning movements still yield to tails (their swept path can clip it,
+    // including queues in the adjacent lane of the same approach).
+    if (other.kind === 'tail' && mov.movType === 'straight') return true;
     // Vehicles on sibling movements of one lane are separated by car-following.
     if (other.kind === 'movement' && other.fromLane === mov.fromLane) return true;
+    // NOTE: movements from the same approach but different lanes are NOT
+    // exempt — a turning truck's swept path can clip a vehicle in the
+    // adjacent lane's movement (verified by collision tests).
     return false;
   };
 

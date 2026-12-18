@@ -74,7 +74,7 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: collisions detected by overlap; near-misses by TTC and PET thresholds; each event logged with time, location, and involved vehicles.
 
-**M2-04. Throughput, delay, stops, idle metrics** `Essential`
+**🟢 M2-04. Throughput, delay, stops, idle metrics** `Essential`
 
 - AC: metrics computed per run after warm-up; match hand-calculated values on a small test scenario.
 
@@ -82,11 +82,11 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: proxy from idle time and stop-start counts; formula documented and labeled as a proxy.
 
-**M2-06. Signal violations and yellow-dilemma behavior** `High`
+**🟢 M2-06. Signal violations and yellow-dilemma behavior** `High`
 
 - AC: a configurable share of drivers run late yellows or early reds in baseline; creates realistic conflicts.
 
-**M2-07. Baseline sanity validation** `Essential`
+**🟡 M2-07. Baseline sanity validation** `Essential` — saturation flow measured and documented in docs/baseline.md; whole-path conflict model gives conservative capacity at oversaturation (gap acceptance is M3 work)
 
 - AC: saturation flow per lane is in a plausible range; results documented in `/docs`.
 
