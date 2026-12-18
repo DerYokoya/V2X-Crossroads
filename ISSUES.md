@@ -62,15 +62,15 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 ### Milestone 2: Baseline and metrics (Dec 20-21)
 
-**M2-01. Driver reaction delay** `Essential`
+**🟢 M2-01. Driver reaction delay** `Essential`
 
 - AC: per-driver reaction time sampled from behavior stream; delays braking response measurably.
 
-**M2-02. Line-of-sight occlusion model** `Essential`
+**🟢 M2-02. Line-of-sight occlusion model** `Essential`
 
 - AC: corner buildings and large vehicles block visibility between agents; function `canSee(a, b)` unit tested.
 
-**M2-03. Conflict detection (TTC and PET)** `Essential`
+**🟢 M2-03. Conflict detection (TTC and PET)** `Essential`
 
 - AC: collisions detected by overlap; near-misses by TTC and PET thresholds; each event logged with time, location, and involved vehicles.
 
