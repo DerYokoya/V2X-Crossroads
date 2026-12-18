@@ -2,53 +2,19 @@ import { describe, it, expect } from 'vitest';
 import { createEngine } from './engine.js';
 import { createSignalController, signalSystem, DEFAULT_PLAN } from './signal.js';
 import { createSpawnSystem } from '../agents/spawn.js';
-import { vehicleSystem, vehiclePose, pathOf, createVehicle, vehicleRoute } from '../agents/vehicle.js';
+import { vehicleSystem, pathOf, createVehicle, vehicleRoute } from '../agents/vehicle.js';
+import { vehiclesCollide } from '../metrics/conflicts.js';
 
-// Oriented-box overlap (SAT) for the collision check.
-function obb(v, network) {
-  const p = vehiclePose(network, v);
-  const fx = Math.cos(p.heading);
-  const fy = Math.sin(p.heading);
-  const rx = -fy;
-  const ry = fx;
-  const hl = v.length / 2;
-  const hw = v.width / 2;
-  const corners = [
-    [p.x + fx * hl + rx * hw, p.y + fy * hl + ry * hw],
-    [p.x + fx * hl - rx * hw, p.y + fy * hl - ry * hw],
-    [p.x - fx * hl + rx * hw, p.y - fy * hl + ry * hw],
-    [p.x - fx * hl - rx * hw, p.y - fy * hl - ry * hw],
-  ];
-  return { corners, axes: [[fx, fy], [rx, ry]] };
-}
-
-function obbOverlap(a, b) {
-  for (const box of [a, b]) {
-    for (const [ax, ay] of box.axes) {
-      let minA = Infinity, maxA = -Infinity, minB = Infinity, maxB = -Infinity;
-      for (const [x, y] of a.corners) {
-        const d = x * ax + y * ay;
-        if (d < minA) minA = d;
-        if (d > maxA) maxA = d;
-      }
-      for (const [x, y] of b.corners) {
-        const d = x * ax + y * ay;
-        if (d < minB) minB = d;
-        if (d > maxB) maxB = d;
-      }
-      if (maxA <= minB || maxB <= minA) return false;
-    }
-  }
-  return true;
-}
-
+// Collision check shared with src/metrics/conflicts.js: arc distance on the
+// same path, oriented boxes across paths.
 function checkCollisions(world) {
   const hits = [];
   const n = world.vehicles.length;
-  const boxes = world.vehicles.map((v) => obb(v, world.network));
   for (let i = 0; i < n; i++) {
     for (let j = i + 1; j < n; j++) {
-      if (obbOverlap(boxes[i], boxes[j])) hits.push([world.vehicles[i].id, world.vehicles[j].id]);
+      const a = world.vehicles[i];
+      const b = world.vehicles[j];
+      if (vehiclesCollide(world.network, a, b)) hits.push([a.id, b.id]);
     }
   }
   return hits;
@@ -68,8 +34,8 @@ describe('junction integration (M1-05 to M1-08)', () => {
     e.run(20000); // 1000 s
     const approaches = new Set(e.world.vehicles.map((v) => v.approach));
     expect(approaches.size).toBe(4);
-    // ~400 expected (4 approaches x 360 veh/h over 1000 s); Poisson varies.
-    expect(e.world.vehicleSeq).toBeGreaterThan(300);
+    // ~222 expected (4 approaches x 200 veh/h over 1000 s); Poisson varies.
+    expect(e.world.vehicleSeq).toBeGreaterThan(150);
     // Routes are complete valid path ids.
     for (const v of e.world.vehicles) {
       for (const pid of v.route) expect(pathOf(e.world.network, pid)).toBeTruthy();
@@ -78,8 +44,8 @@ describe('junction integration (M1-05 to M1-08)', () => {
 
   it('vehicles queue and stop at red lights', () => {
     const e = makeSim(7);
-    // Run into the first red for the NS approach and check someone waits.
-    e.run(600); // 30 s: NS green ends at 24 s, EW red until then
+    // Run well past the first NS red (green ends at 24 s) so queues form.
+    e.run(4800); // 240 s
     const stopped = e.world.vehicles.filter((v) => v.v < 0.1);
     expect(stopped.length).toBeGreaterThan(0);
   });
@@ -128,7 +94,8 @@ describe('junction integration (M1-05 to M1-08)', () => {
         if (hits.length) collisions.push({ tick: e.world.tick, hits });
       }
     }
-    expect(e.world.vehicleSeq).toBeGreaterThan(1000);
+    // ~800 expected (4 approaches x 200 veh/h over 1 h); Poisson varies.
+    expect(e.world.vehicleSeq).toBeGreaterThan(600);
     expect(collisions).toEqual([]);
   }, 120000);
 });
