@@ -1,5 +1,5 @@
 import { makeStreams } from './rng.js';
-import { buildNetwork, computeMovementConflicts } from './network.js';
+import { buildNetwork, computeMovementConflicts, computeConflictPoints } from './network.js';
 
 /**
  * The single mutable state container for a run. Systems mutate it; the
@@ -8,6 +8,7 @@ import { buildNetwork, computeMovementConflicts } from './network.js';
  */
 export function createWorld(seed, networkConfig = {}) {
   const network = buildNetwork(networkConfig);
+  const conflicts = computeMovementConflicts(network);
   return {
     seed,
     tick: 0,
@@ -15,7 +16,9 @@ export function createWorld(seed, networkConfig = {}) {
     streams: makeStreams(seed),
     network,
     // movementId -> [conflicting movementIds], from geometric path sampling (M1-08)
-    conflicts: computeMovementConflicts(network),
+    conflicts,
+    // "idA|idB" -> closest-approach point + arc positions (M2-07 gap acceptance)
+    conflictPoints: computeConflictPoints(network, conflicts),
     vehicles: [],
     vehicleSeq: 0,
     completed: [], // vehicles that finished their route, kept for flow metrics (M2-04)

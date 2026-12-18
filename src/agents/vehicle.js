@@ -108,12 +108,87 @@ function occupiedZones(network, v) {
  * that opposing straight/right traffic waiting behind them can follow —
  * otherwise two facing vehicles could wait on each other's tails forever.
  */
-function entryBlocked(world, v, movementId, occupied, reserved) {
+// Gap acceptance (M2-07): a conflicting movement zone does not have to be
+// empty. For each occupant we compare the time intervals both vehicles spend
+// inside the conflict region (approach margin before the conflict point to
+// the arc where paths separate, or zone exit for never-separating pairs).
+// Entry is allowed when the intervals cannot overlap within HEADWAY seconds.
+// Tails and heads remain binary obstacles.
+const GAP_ACCEPT = Object.freeze({
+  headway: 1.2, // s of time separation required at the conflict region
+  launchDelay: 1.0, // s assumed for a stopped vehicle to start moving
+  cruise: 8, // m/s speed cap used for ETA (turning movements run slower)
+  approach: 2, // m before the conflict point counted as "in the region"
+});
+
+/**
+ * Seconds to cover `dist` meters starting at speed v0, accelerating at aMax
+ * up to uMax then cruising. Closed-form kinematics; dist <= 0 -> 0.
+ */
+function travelTime(dist, v0, aMax, uMax) {
+  if (dist <= 0) return 0;
+  const u = Math.min(uMax, Math.max(v0, 0.1));
+  if (v0 >= uMax) return dist / v0;
+  const dAcc = (uMax * uMax - v0 * v0) / (2 * aMax);
+  if (dist <= dAcc) {
+    // Still accelerating through the whole distance: v0 t + .5 a t^2 = dist
+    return (-v0 + Math.sqrt(v0 * v0 + 2 * aMax * dist)) / aMax;
+  }
+  return (uMax - v0) / aMax + (dist - dAcc) / uMax;
+}
+
+function zoneClearForEntry(world, v, movementId, zoneId, occupants, distToEntry) {
+  const key = [movementId, zoneId].sort().join('|');
+  const pt = world.conflictPoints?.get(key);
+  if (!pt) return false; // unknown geometry: stay conservative
+  const sM = pt.a === movementId ? pt.sA : pt.sB;
+  const sZ = pt.a === zoneId ? pt.sA : pt.sB;
+  const sClearM = pt.a === movementId ? pt.sClearA : pt.sClearB;
+  const sClearZ = pt.a === zoneId ? pt.sClearA : pt.sClearB;
+  const mPath = pathOf(world.network, movementId);
+  const zPath = pathOf(world.network, zoneId);
+  const inM = Math.max(0, sM - GAP_ACCEPT.approach);
+  const outM = Math.min(mPath.length, Number.isFinite(sClearM) ? sClearM : mPath.length);
+  const inZ = Math.max(0, sZ - GAP_ACCEPT.approach);
+  const outZ = Math.min(zPath.length, Number.isFinite(sClearZ) ? sClearZ : zPath.length);
+
+  // Entrant's clock: seconds until its front bumper reaches arc a on M.
+  // Front reaches outM when it has covered distToEntry + outM + length.
+  const tV = (a) =>
+    (v.v < 0.5 ? GAP_ACCEPT.launchDelay : 0) +
+    travelTime(distToEntry + a, v.v, v.aMax, GAP_ACCEPT.cruise);
+  const tVin = tV(inM);
+  const tVout = tV(outM + v.length);
+
+  for (const o of occupants.get(zoneId) ?? []) {
+    const front = o.s;
+    const rear = o.s - o.length;
+    const launchO = o.v < 0.5 ? GAP_ACCEPT.launchDelay : 0;
+    // o's front reaches inZ; o's rear reaches outZ.
+    const tOin = inZ <= front ? 0 : launchO + travelTime(inZ - front, o.v, o.aMax, GAP_ACCEPT.cruise);
+    const tOout = outZ <= rear ? 0 : launchO + travelTime(outZ - rear, o.v, o.aMax, GAP_ACCEPT.cruise);
+    if (tOout <= 0) continue; // occupant already clear of the region
+    // Intervals [t_in, t_out] must not overlap within the headway margin.
+    if (!(tVin > tOout + GAP_ACCEPT.headway || tOin > tVout + GAP_ACCEPT.headway)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function entryBlocked(world, v, movementId, occupied, reserved, occupants, distToEntry) {
   const ignoreTails = v.movementType === 'left';
   for (const z of world.conflicts.get(movementId) ?? []) {
     if (!occupied.has(z) && !reserved.has(z)) continue;
     if (ignoreTails && z.startsWith('tail:')) continue;
-    return true;
+    if (reserved.has(z)) return true; // committed this tick: always blocks
+    if (world.network.movements[z]) {
+      // Movement-vs-movement: spatiotemporal gap acceptance.
+      if (!zoneClearForEntry(world, v, movementId, z, occupants, distToEntry)) return true;
+    } else {
+      // Tails and heads are stationary-ish obstacles: still binary.
+      return true;
+    }
   }
   return false;
 }
@@ -135,16 +210,23 @@ export function vehicleSystem(world, dt = DT) {
   }
 
   // Junction conflict zones: everything occupied right now + zones reserved
-  // by vehicles that cross into a movement during this tick.
+  // by vehicles that cross into a movement during this tick, plus a map of
+  // which vehicles occupy each zone (for gap acceptance, M2-07).
   const occupied = new Set();
   const reserved = new Set();
+  const occupants = new Map();
   for (const v of world.vehicles) {
-    for (const z of occupiedZones(network, v)) occupied.add(z);
+    for (const z of occupiedZones(network, v)) {
+      occupied.add(z);
+      let list = occupants.get(z);
+      if (!list) occupants.set(z, (list = []));
+      list.push(v);
+    }
   }
 
   const finished = [];
   for (const v of world.vehicles) {
-    stepVehicle(world, v, byPath, occupied, reserved, dt);
+    stepVehicle(world, v, byPath, occupied, reserved, occupants, dt);
     if (v.seg >= v.route.length) {
       v.exitTime = world.time;
       (world.completed ??= []).push(v);
@@ -166,7 +248,7 @@ export function vehicleSystem(world, dt = DT) {
   }
 }
 
-function stepVehicle(world, v, byPath, occupied, reserved, dt) {
+function stepVehicle(world, v, byPath, occupied, reserved, occupants, dt) {
   const { network } = world;
   let pathId = v.route[v.seg];
   let path = pathOf(network, pathId);
@@ -177,7 +259,9 @@ function stepVehicle(world, v, byPath, occupied, reserved, dt) {
 
   // May this vehicle enter its movement path? Re-checked each tick; a vehicle
   // that crosses below reserves the zone for the rest of the tick.
-  const zoneFree = nextIsMovement && !entryBlocked(world, v, nextPathId, occupied, reserved);
+  const zoneFree =
+    nextIsMovement &&
+    !entryBlocked(world, v, nextPathId, occupied, reserved, occupants, path.length - v.s);
 
   // Signal state for this approach (always green if no signal system is wired).
   const signalState = world.signal ? world.signal.signalFor(v.approach) : 'green';
@@ -287,7 +371,7 @@ function stepVehicle(world, v, byPath, occupied, reserved, dt) {
     const overshoot = v.s - path.length;
     const entering = v.seg + 1 < v.route.length ? v.route[v.seg + 1] : null;
     if (entering && network.movements[entering]) {
-      if (entryBlocked(world, v, entering, occupied, reserved)) {
+      if (entryBlocked(world, v, entering, occupied, reserved, occupants, Math.max(0, path.length - v.s))) {
         // Zone got busy this tick: wait at the line.
         v.s = path.length - SIGNAL.stopMargin;
         v.v = 0;

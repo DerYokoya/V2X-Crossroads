@@ -25,37 +25,41 @@ Discharge per movement (veh/h, demand-limited): 24–144.
 
 ## Oversaturated regime — 800 veh/h/approach (3200/h total), seed 42
 
-1800 s warm-up + 3600 s measured:
+1800 s warm-up + 3600 s measured, with spatiotemporal gap acceptance
+(M2-07): movement-vs-movement conflicts are resolved by comparing the
+time intervals both vehicles spend in the conflict region instead of
+requiring the whole zone to be empty. Tails and heads remain binary.
 
 | Metric | Value |
 |---|---|
-| Throughput | ~620–1320 veh/h depending on conflict-model revision |
-| Avg delay | ~360–480 s |
-| Stops per vehicle | ~8–10 |
-| Signal violations | ~30–80 |
-| Collisions | 0 (safe configuration) |
+| Throughput | ~780 veh/h |
+| Avg delay | ~330 s |
+| Stops per vehicle | ~15 |
+| Signal violations | ~16 |
+| Collisions | 0 |
 
-Discharge per movement at saturation (safe configuration): left-turn
-movements reach ~150–210 veh/h; through/right movements starve to
-~0–70 veh/h because the whole-path conflict-zone model requires *every*
-conflicting zone to be simultaneously clear.
+Discharge per movement at saturation: left-turn movements reach
+~217–218 veh/h each; through/right movements starve to ~1–12 veh/h.
 
 ## Known limitation — junction capacity
 
-The v0 conflict model treats each movement path as a mutually exclusive
-zone. Conflict pairs were verified geometrically necessary (perpendicular
-paths cross at <1 m; opposing left-turners pass ~3.4 m apart, inside truck
-swept-path clearance), and same-approach cross-lane pairs were confirmed
-necessary by observed truck-vs-car collisions. The result is a safe but
-conservative junction: capacity is roughly 600–1300 veh/h total versus
-~2000+ veh/h for a real signalized intersection.
+Two conservative mechanisms remain:
 
-Realistic saturation flow requires gap acceptance — letting a vehicle
-enter when conflicting traffic will clear the conflict *point* before it
-arrives, rather than requiring all conflicting zones empty. That is the
-natural role of the M3 V2X reservation protocol and is flagged as future
-work rather than tuned away here (results are reported as measured; the
-baseline is not adjusted to favor V2X).
+1. **Binary tail/head zones.** Queued approach traffic and blocked exit
+   lanes still require full clearance. Under oversaturation cross-approach
+   queues are permanently occupied, which starves turning movements —
+   lefts survive only because they ignore tail conflicts by design.
+2. **Dense conflict graph.** ~38 movement pairs conflict (all verified
+   geometrically necessary — perpendicular paths cross at <1 m,
+   turn-involved adjacent-lane pairs at ~3.5 m were confirmed by observed
+   truck swept-path collisions). Even with gap acceptance, pairwise time
+   separation over ~10–20 m conflict regions bounds capacity near
+   ~800 veh/h versus ~2000+ veh/h for a real signalized intersection.
+
+Realistic saturation flow needs the full M3 V2X reservation protocol:
+fine-grained conflict-point reservations and queue-aware yielding.
+Results are reported as measured; the baseline is not adjusted to favor
+V2X.
 
 ## Reproduce
 

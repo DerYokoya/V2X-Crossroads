@@ -368,6 +368,86 @@ export function computeMovementConflicts(network) {
   return conflicts;
 }
 
+/**
+ * Conflict points for movement-vs-movement pairs (M2-07 gap acceptance).
+ * For every conflicting pair of movement paths, finds the closest-approach
+ * sample and records the junction-side point plus each path's arc position
+ * there. Keyed by "<idA>|<idB>" with idA < idB; values are
+ * { a, b, x, y, sA, sB } where sA/sB are arc lengths on a's/b's path.
+ *
+ * @returns {Map<string, {a:string,b:string,x:number,y:number,sA:number,sB:number,sClearA:number,sClearB:number}>}
+ *   sClearA/sClearB are the arc positions where each path first reaches
+ *   SAFE_SEPARATION from the other path after the conflict point
+ *   (Infinity when the paths never separate — those pairs must fully clear).
+ */
+export const CONFLICT_POINT = Object.freeze({
+  SAFE_SEPARATION: 5, // m of centerline separation considered "clear"
+  SAMPLE_STEP: 1.0,
+});
+
+export function computeConflictPoints(network, conflicts = computeMovementConflicts(network)) {
+  const points = new Map();
+  const seen = new Set();
+  const samplesOf = (path) => {
+    const pts = [];
+    for (let s = 0; s <= path.length; s += CONFLICT_POINT.SAMPLE_STEP) {
+      pts.push({ s, ...samplePath(path, s) });
+    }
+    return pts;
+  };
+  for (const [aId, list] of conflicts) {
+    const a = network.movements[aId];
+    if (!a) continue;
+    for (const bId of list) {
+      const b = network.movements[bId];
+      if (!b) continue;
+      const key = [aId, bId].sort().join('|');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const pa = samplesOf(a);
+      const pb = samplesOf(b);
+      let best = null;
+      for (const qa of pa) {
+        for (const qb of pb) {
+          const d = Math.hypot(qa.x - qb.x, qa.y - qb.y);
+          if (!best || d < best.d) {
+            best = { d, x: (qa.x + qb.x) / 2, y: (qa.y + qb.y) / 2, sa: qa.s, sb: qb.s };
+          }
+        }
+      }
+      // First arc past the conflict point where separation exceeds SAFE_SEPARATION.
+      const clearAfter = (fromS, own, other) => {
+        for (const q of own) {
+          if (q.s <= fromS) continue;
+          let min = Infinity;
+          for (const r of other) {
+            const d = Math.hypot(q.x - r.x, q.y - r.y);
+            if (d < min) min = d;
+          }
+          if (min > CONFLICT_POINT.SAFE_SEPARATION) return q.s;
+        }
+        return Infinity;
+      };
+      const [z1, z2] = aId < bId ? [aId, bId] : [bId, aId];
+      // clearA/clearB are always the clear arcs on z1/z2's paths respectively:
+      // whichever of a/b is z1 supplies the "own" samples for that side.
+      const clearA = aId === z1 ? clearAfter(best.sa, pa, pb) : clearAfter(best.sb, pb, pa);
+      const clearB = aId === z1 ? clearAfter(best.sb, pb, pa) : clearAfter(best.sa, pa, pb);
+      points.set(key, {
+        a: z1,
+        b: z2,
+        x: best.x,
+        y: best.y,
+        sA: aId === z1 ? best.sa : best.sb,
+        sB: aId === z1 ? best.sb : best.sa,
+        sClearA: clearA,
+        sClearB: clearB,
+      });
+    }
+  }
+  return points;
+}
+
 // The ordered ids a vehicle follows for a given inbound lane and movement type:
 // [inbound lane, movement path, outbound lane]. Returns null if the lane does
 // not allow that movement.
