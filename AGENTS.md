@@ -4,11 +4,15 @@ Project: V2X Crossroads, an agent-based V2X intersection simulator (UrbanForge H
 The issue list lives in `ISSUES.md`. Work in milestone order. Do not start M2 until the M1 checklist passes.
 
 ## Commits
-- NEVER run `git commit`, `git add`, or `git push`. The user commits.
-- When a task is done, print a ready-to-paste command and stop:
-  `git commit -m "Short summary" -m "Details: what changed and why"`
+- NEVER run `git commit`, `git add`, or `git push`. The user stages and commits.
+- When a task is done, print ready-to-paste commands and stop. Always give BOTH the `git add` and the `git commit`, in this order, in one code block:
+  ```
+  git add path/to/file1 path/to/file2
+  git commit -m "Short summary" -m "Details: what changed and why"
+  ```
+- `git add` lists the exact files changed for that task, by path. Never `git add .` or `git add -A`. Include `ISSUES.md` when a status circle changed, and `package.json` / `package-lock.json` when dependencies changed. Never list `node_modules` or `dist`.
 - Reference issue IDs in the summary, e.g. `M1-03: fixed-timestep engine loop`.
-- One logical change per commit message. If the work spans several, give one command per change.
+- One logical change per commit. If the work spans several, give one `git add` + `git commit` pair per change, and no file appears in more than one pair.
 
 ## Issue status
 - In `ISSUES.md`, put a status circle before the issue ID:
