@@ -1,0 +1,237 @@
+# ISSUES
+
+Project: V2X Crossroads. Work in milestone order. Do not start M2 until the M1 checklist passes.
+
+## Milestone 1 checklist (the gate)
+
+By end of Dec 19 all of these must be true:
+
+- [ ] Four-way intersection rendered
+- [ ] Cars spawn and follow lanes
+- [ ] Functional traffic lights
+- [ ] Fixed simulation timestep
+- [ ] Reproducible traffic from a seed
+
+## Issue list
+
+Format: **ID. Title** `Priority` with acceptance criteria (AC).
+
+Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note of what remains) · no circle = not started.
+
+### Milestone 1: Working intersection (Dec 18-19)
+
+**🟢 M1-01. Repo, Vite, Vitest, folder structure** `Essential`
+
+- AC: `npm run dev` serves a page; `npm test` runs; folders match section 5; `/sim` has an import lint rule forbidding Three.js and DOM.
+
+**🟢 M1-02. Seeded RNG with separate streams** `Essential`
+
+- AC: `rng.js` exposes `makeStreams(seed)` returning demand, behavior, and network streams; unit test proves same seed gives same sequence.
+
+**🟢 M1-03. Fixed-timestep engine loop** `Essential`
+
+- AC: `engine.step()` advances exactly 0.05 s; headless run of 10,000 ticks completes in Node; render loop uses an accumulator and never changes sim dt.
+
+**M1-04. Road network and lane geometry** `Essential`
+
+- AC: four approaches with defined lanes, stop lines, and movement paths (straight, left, right) through the junction; lane data exposed as plain objects.
+
+**M1-05. Vehicle spawning from demand** `Essential`
+
+- AC: Poisson arrivals per approach at configurable rate from the demand stream; vehicle types and sizes assigned; no spawn overlap.
+
+**M1-06. Car-following and lane following** `Essential`
+
+- AC: IDM-based acceleration; vehicles follow lane paths, keep safe gaps, and queue behind a stopped leader without overlapping.
+
+**M1-07. Traffic signal controller** `Essential`
+
+- AC: fixed-time plan with green, yellow, and all-red; no conflicting greens; phase state queryable; plan configurable.
+
+**M1-08. Vehicles obey signals and conflict zones** `Essential`
+
+- AC: vehicles stop at red, clear on green, handle yellow; no collisions in a 1-hour simulated run at medium demand with baseline drivers.
+
+**M1-09. Minimal Three.js renderer** `Essential`
+
+- AC: top-down camera; boxes for cars via `InstancedMesh`; signal lights shown; renderer only reads world state.
+
+**M1-10. Determinism test** `Essential`
+
+- AC: two runs with the same seed produce identical world-state hashes at ticks 100, 1000, and 10000; test runs in CI.
+
+### Milestone 2: Baseline and metrics (Dec 20-21)
+
+**M2-01. Driver reaction delay** `Essential`
+
+- AC: per-driver reaction time sampled from behavior stream; delays braking response measurably.
+
+**M2-02. Line-of-sight occlusion model** `Essential`
+
+- AC: corner buildings and large vehicles block visibility between agents; function `canSee(a, b)` unit tested.
+
+**M2-03. Conflict detection (TTC and PET)** `Essential`
+
+- AC: collisions detected by overlap; near-misses by TTC and PET thresholds; each event logged with time, location, and involved vehicles.
+
+**M2-04. Throughput, delay, stops, idle metrics** `Essential`
+
+- AC: metrics computed per run after warm-up; match hand-calculated values on a small test scenario.
+
+**M2-05. Fuel and CO2 proxy** `High`
+
+- AC: proxy from idle time and stop-start counts; formula documented and labeled as a proxy.
+
+**M2-06. Signal violations and yellow-dilemma behavior** `High`
+
+- AC: a configurable share of drivers run late yellows or early reds in baseline; creates realistic conflicts.
+
+**M2-07. Baseline sanity validation** `Essential`
+
+- AC: saturation flow per lane is in a plausible range; results documented in `/docs`.
+
+### Milestone 3: V2X core (Dec 22-23)
+
+**M3-01. Message types: BSM, SPaT** `Essential`
+
+- AC: typed message objects with sender, timestamp, and payload fields; serialized size tracked.
+
+**M3-02. Channel model** `Essential`
+
+- AC: configurable latency, jitter, packet loss, range, and radio occlusion; delivery uses the network stream; unit tests for loss rate and latency distribution.
+
+**M3-03. Penetration rate and equipped flag** `Essential`
+
+- AC: each vehicle is equipped or not at spawn, independent of the demand stream’s other draws; 0% V2X arm output equals baseline exactly (test).
+
+**M3-04. V2V collision warning and auto-brake** `Essential`
+
+- AC: equipped vehicles broadcast at 10 Hz; receivers compute TTC and brake; hidden-vehicle scenario shows fewer conflicts than baseline.
+
+**M3-05. V2I speed advisory (SPaT)** `Essential`
+
+- AC: vehicles use phase and countdown to adjust approach speed; fewer full stops in scenario test.
+
+**M3-06. Adaptive signal using V2I demand** `High`
+
+- AC: signal extends or skips phases based on reported approaching vehicles; no safety violations from the adaptive logic.
+
+**M3-07. Policy swap interface** `Essential`
+
+- AC: baseline and V2X policies are interchangeable via config; same engine code path.
+
+**M3-08. Network stats collection** `Essential`
+
+- AC: messages sent, delivered, dropped, and mean latency recorded per run.
+
+### Milestone 4: High and stretch (Dec 24)
+
+**M4-01. Emergency vehicle priority** `High`
+
+- AC: emergency vehicle spawns, broadcasts priority request, signal preempts, nearby vehicles yield; emergency delay measured.
+
+**M4-02. V2P: pedestrians and cyclists** `Stretch`
+
+- AC: crosswalk agents with occlusion; PSM broadcasts; hidden-pedestrian scenario shows improvement.
+
+**M4-03. Platooning** `Stretch`
+
+- AC: equipped vehicles form platoons with reduced gaps; throughput effect measured; safe fallback on message loss.
+
+**M4-04. Scope checkpoint** `Essential`
+
+- AC: decide at end of Dec 24 which stretch items are cut. Document in README.
+
+### Milestone 5: Experiments (Dec 25)
+
+**M5-01. Batch runner** `Essential`
+
+- AC: `node batch/runExperiments.js` runs N seeds for a config grid, in parallel worker threads, and writes JSON and CSV.
+
+**M5-02. Aggregation and confidence intervals** `Essential`
+
+- AC: mean and 95% CI per metric per condition; paired comparison since both arms share seeds.
+
+**M5-03. E1 and E2: baseline vs V2X, adoption sweep** `Essential`
+
+- AC: at least 30 seeds (100 for headline); benefit vs penetration data produced.
+
+**M5-04. E3, E4, E5: network, demand, occlusion sweeps** `Essential`
+
+- AC: results identify conditions where V2X helps, is neutral, or hurts.
+
+**M5-05. E6: emergency priority experiment** `High`
+
+- AC: delay with and without preemption, plus civilian side effects.
+
+**M5-06. Charts from raw results** `Essential`
+
+- AC: headline chart (benefit vs penetration with CI bands) plus supporting charts, generated by script.
+
+### Milestone 6: Visual layer (Dec 25-26)
+
+**M6-01. Palette and materials** `Essential`
+
+- AC: charcoal environment; cyan, amber, and crimson accents used as specified; non-V2X cars gray.
+
+**M6-02. Bloom and distance fog** `Essential`
+
+- AC: bloom on accents with tunable strength; fog hides map edge; 60 FPS with 300 vehicles on a mid-range laptop.
+
+**M6-03. HUD: telemetry panels** `Essential`
+
+- AC: message feed, signal countdown, live counters, V2X vs baseline deltas, adoption slider.
+
+**M6-04. Message link arcs** `High`
+
+- AC: cyan arcs show V2V and V2I links; dropped packets visibly distinct.
+
+**M6-05. Camera rig: orbit and click-to-follow** `High`
+
+- AC: orbit and free-look; clicking a car locks the camera to it via instanceId raycast; escape releases.
+
+**M6-06. Side-by-side baseline vs V2X view** `High`
+
+- AC: two synchronized scenes (same seed) shown together, or a one-key toggle.
+
+**M6-07. Cinematic drone mode** `Stretch`
+
+- AC: smooth slow-pan camera path, toggleable.
+
+**M6-08. Ambient occlusion or blob shadows** `Stretch`
+
+- AC: blob shadows under cars at minimum; true AO only if time remains. First cut.
+
+**M6-09. Live results panel** `High`
+
+- AC: precomputed sweep results shown in-app, with the adoption chart.
+
+### Milestone 7: Write-up and ship (Dec 27-28)
+
+**M7-01. README and architecture diagram** `Essential`
+
+- AC: how to run, how to reproduce experiments, architecture diagram, limitations section.
+
+**M7-02. Devpost description** `Essential`
+
+- AC: title, problem, solution, impact, technical explanation, development process (challenges, lessons, future work), credits.
+
+**M7-03. Screenshots and diagrams** `Essential`
+
+- AC: at least 5 visuals including the headline chart and a HUD shot.
+
+**M7-04. Demo video (2-3 min)** `High`
+
+- AC: shows live sim, V2X toggle, adoption sweep result, and key findings. Doubles as the YouTube video.
+
+**M7-05. Deploy to GitHub Pages** `Essential`
+
+- AC: public URL works on a fresh browser; Actions workflow builds from main.
+
+**M7-06. Final QA** `Essential`
+
+- AC: fresh clone builds; determinism test passes; all links work; limitations stated honestly.
+
+**M7-07. Submit on Devpost by noon Dec 28** `Essential`
+
+- AC: submission confirmed before 3:00 PM EST deadline, with all required fields complete.
