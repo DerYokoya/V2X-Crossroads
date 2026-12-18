@@ -33,7 +33,7 @@ export function vehiclePose(network, v) {
  * The caller (spawn system) resolves the route via getRoute() so this stays
  * pure. seg 0 with s = length puts the rear bumper at the path start.
  */
-export function createVehicle({ id, approach, type = 'car', route, movementType }) {
+export function createVehicle({ id, approach, type = 'car', route, movementType, reactionTime = 1.0 }) {
   const t = VEHICLE_TYPES[type] ?? VEHICLE_TYPES.car;
   return {
     id,
@@ -54,6 +54,10 @@ export function createVehicle({ id, approach, type = 'car', route, movementType 
     stopped: true, // counts stop-start events for the emissions proxy
     idleTime: 0,
     stops: 0,
+    // Driver reaction delay in seconds (M2-01): IDM and stop decisions act on
+    // world state observed this long ago. Physical gap clamps stay immediate.
+    reactionTime,
+    obs: [], // ring of recent observations {t, gap, leadV, hold}
     // Filled in by later issues: equipped flag (M3-03), driver params (M2-01).
   };
 }
@@ -170,16 +174,16 @@ function stepVehicle(world, v, byPath, occupied, reserved, dt) {
     (signalState === 'red' ||
       (signalState === 'yellow' && canStopComfortably(v.v, distToLine)));
 
-  // Hold at the stop line when the signal blocks OR the junction zone is busy.
-  const holdAtLine = onInbound && (signalBlocks || !zoneFree);
-
   // --- Leader search: same path ahead, then vehicles on upcoming route paths.
-  let gap = Infinity;
-  let leadV = 0;
+  // physGap/physLeadV describe the physical world NOW and feed only the hard
+  // overlap clamp. The driver's decisions use observations delayed by
+  // reactionTime (M2-01).
+  let physGap = Infinity;
+  let physLeadV = 0;
   const consider = (g, lv) => {
-    if (g < gap) {
-      gap = g;
-      leadV = lv;
+    if (g < physGap) {
+      physGap = g;
+      physLeadV = lv;
     }
   };
   for (const o of byPath.get(pathId) ?? []) {
@@ -201,15 +205,35 @@ function stepVehicle(world, v, byPath, occupied, reserved, dt) {
     }
     if (k + 1 < v.route.length) distToNextPath += pathOf(network, v.route[k]).length;
   }
-  if (holdAtLine) {
+
+  // Decision inputs for THIS tick (what the driver would see instantly).
+  const holdNow = onInbound && (signalBlocks || !zoneFree);
+  let decGap = physGap;
+  let decLeadV = physLeadV;
+  if (holdNow) {
     const stopGap = path.length - SIGNAL.stopMargin - v.s;
-    if (stopGap < gap) {
-      gap = stopGap;
-      leadV = 0;
+    if (stopGap < decGap) {
+      decGap = stopGap;
+      decLeadV = 0;
     }
   }
 
-  // --- IDM acceleration.
+  // Record the observation and fetch the one from reactionTime ago.
+  v.obs.push({ t: world.time, gap: decGap, leadV: decLeadV, hold: holdNow });
+  const obsCutoff = world.time - 3; // covers max reactionTime (2 s) + margin
+  while (v.obs.length > 1 && v.obs[0].t < obsCutoff) v.obs.shift();
+  const target = world.time - v.reactionTime;
+  let seen = v.obs[0];
+  for (let i = v.obs.length - 1; i >= 0; i--) {
+    if (v.obs[i].t <= target) {
+      seen = v.obs[i];
+      break;
+    }
+  }
+
+  // --- IDM acceleration on the DELAYED observation.
+  const gap = seen.gap;
+  const leadV = seen.leadV;
   let a;
   if (gap === Infinity) {
     a = v.aMax * (1 - Math.pow(v.v / v.v0, IDM.delta));
@@ -223,14 +247,15 @@ function stepVehicle(world, v, byPath, occupied, reserved, dt) {
   a = Math.min(v.aMax, Math.max(-v.b, a));
   v.a = a;
 
-  // --- Integrate, never letting the gap to the leader shrink below 0.3 m.
+  // --- Integrate. The hard gap clamp uses the CURRENT physical gap so two
+  // vehicles can never overlap even if a driver's reactions are slow.
   v.v = Math.max(0, v.v + a * dt);
-  const maxTravel = gap === Infinity ? Infinity : Math.max(0, gap - 0.3);
+  const maxTravel = physGap === Infinity ? Infinity : Math.max(0, physGap - 0.3);
   if (v.v * dt > maxTravel) v.v = maxTravel / dt;
   v.s += v.v * dt;
 
-  // Never cross the stop line while held.
-  if (holdAtLine && v.s > path.length - SIGNAL.stopMargin) {
+  // Never cross the stop line while the DELAYED view says hold.
+  if (seen.hold && v.s > path.length - SIGNAL.stopMargin) {
     v.s = path.length - SIGNAL.stopMargin;
     v.v = 0;
   }

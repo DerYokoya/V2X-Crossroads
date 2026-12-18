@@ -5,7 +5,7 @@ export const TICKS_PER_SECOND = 20;
 
 // Demand (M1-05): Poisson arrivals per approach.
 export const DEMAND = Object.freeze({
-  ratePerApproachPerHour: 360, // mean vehicles/hour/approach
+  ratePerApproachPerHour: 200, // mean vehicles/hour/approach (~800/h total, medium demand)
   // movement mix probabilities: left, straight, right
   left: 0.15,
   straight: 0.7,

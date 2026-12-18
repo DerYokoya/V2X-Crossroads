@@ -57,12 +57,15 @@ function trySpawn(world, approachId) {
 
   const route = vehicleRoute(network, laneId, movementType);
   if (!route) return false;
+  // Per-driver reaction time from the behavior stream (M2-01), ~N(1.1, 0.25) s.
+  const reactionTime = Math.min(2.0, Math.max(0.5, world.streams.behavior.normal(1.1, 0.25)));
   const vehicle = createVehicle({
     id: world.vehicleSeq,
     approach: approachId,
     type,
     route,
     movementType,
+    reactionTime,
   });
   world.vehicleSeq += 1;
   world.vehicles.push(vehicle);
