@@ -1,16 +1,24 @@
 import { makeStreams } from './rng.js';
+import { buildNetwork, computeMovementConflicts } from './network.js';
 
 /**
  * The single mutable state container for a run. Systems mutate it; the
  * renderer and UI only read it.
  * `time` is always derived as tick * DT so it never accumulates float drift.
  */
-export function createWorld(seed) {
+export function createWorld(seed, networkConfig = {}) {
+  const network = buildNetwork(networkConfig);
   return {
     seed,
     tick: 0,
     time: 0,
     streams: makeStreams(seed),
-    // Filled in by later issues: lanes (M1-04), vehicles (M1-05), signal (M1-07).
+    network,
+    // movementId -> [conflicting movementIds], from geometric path sampling (M1-08)
+    conflicts: computeMovementConflicts(network),
+    vehicles: [],
+    vehicleSeq: 0,
+    signal: null, // set by signalSystem each tick
+    spawnState: null, // per-approach arrival clocks, created by the spawn system
   };
 }

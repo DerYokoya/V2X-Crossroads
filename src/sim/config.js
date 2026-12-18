@@ -2,3 +2,26 @@
 // The render loop may run at any frame rate but never changes this value.
 export const DT = 0.05;
 export const TICKS_PER_SECOND = 20;
+
+// Demand (M1-05): Poisson arrivals per approach.
+export const DEMAND = Object.freeze({
+  ratePerApproachPerHour: 360, // mean vehicles/hour/approach
+  // movement mix probabilities: left, straight, right
+  left: 0.15,
+  straight: 0.7,
+  right: 0.15,
+});
+
+// Car following (M1-06): IDM parameters.
+export const IDM = Object.freeze({
+  headway: 1.2, // s, desired time gap
+  minGap: 2.0, // m, standstill gap s0
+  delta: 4, // acceleration exponent
+});
+
+// Signal obedience (M1-08).
+export const SIGNAL = Object.freeze({
+  reactionSeconds: 1.0, // assumed perception-reaction for yellow decisions
+  comfortDecel: 3.0, // m/s^2, comfortable braking for the stop/go call
+  stopMargin: 0.3, // m, how far before the stop line a held vehicle waits
+});

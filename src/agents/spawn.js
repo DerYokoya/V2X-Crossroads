@@ -1,0 +1,98 @@
+// Vehicle spawning from demand (M1-05).
+//
+// Each approach gets an independent Poisson arrival process: exponential
+// inter-arrival times drawn from the `demand` RNG stream at the configured
+// rate (vehicles/hour). A spawn is delayed, not dropped, while the lane's
+// entrance is blocked, so realized demand never exceeds road capacity.
+//
+// Headless: deterministic via world.streams.demand only.
+
+import { APPROACH_IDS } from '../sim/network.js';
+import { createVehicle, VEHICLE_TYPES, vehicleRoute } from './vehicle.js';
+import { DEMAND } from '../sim/config.js';
+
+// How far back along an inbound lane must be clear before a vehicle may spawn.
+const SPAWN_CLEAR_GAP = 12; // m between the leader's rear bumper and s = 0
+const RETRY_SECONDS = 0.25; // re-check a blocked spawn this often
+
+function pickMovementType(rng, mix = DEMAND) {
+  const r = rng.next();
+  if (r < mix.left) return 'left';
+  if (r < mix.left + mix.straight) return 'straight';
+  return 'right';
+}
+
+function pickVehicleType(rng) {
+  const r = rng.next();
+  if (r < VEHICLE_TYPES.car.share) return 'car';
+  if (r < VEHICLE_TYPES.car.share + VEHICLE_TYPES.van.share) return 'van';
+  return 'truck';
+}
+
+function laneIsClear(world, laneId, newLength) {
+  // The spawn point is s = 0; the leader's rear bumper must be past the gap.
+  for (const o of world.vehicles) {
+    if (o.route[o.seg] === laneId && o.s - o.length < SPAWN_CLEAR_GAP + newLength) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function trySpawn(world, approachId) {
+  const { network, streams } = world;
+  const approach = network.approaches[approachId];
+  const rng = streams.demand;
+
+  const movementType = pickMovementType(rng);
+  const candidates = approach.inboundLanes.filter((laneId) =>
+    network.lanes[laneId].movements.includes(movementType),
+  );
+  if (candidates.length === 0) return false;
+  const laneId = candidates[rng.int(0, candidates.length - 1)];
+
+  const type = pickVehicleType(rng);
+  const length = VEHICLE_TYPES[type].length;
+  if (!laneIsClear(world, laneId, length)) return false;
+
+  const route = vehicleRoute(network, laneId, movementType);
+  if (!route) return false;
+  const vehicle = createVehicle({
+    id: world.vehicleSeq,
+    approach: approachId,
+    type,
+    route,
+    movementType,
+  });
+  world.vehicleSeq += 1;
+  world.vehicles.push(vehicle);
+  return true;
+}
+
+/**
+ * Engine system factory. `ratePerApproachPerHour` defaults to DEMAND's value.
+ */
+export function createSpawnSystem({ ratePerApproachPerHour = DEMAND.ratePerApproachPerHour } = {}) {
+  const meanHeadway = 3600 / ratePerApproachPerHour; // seconds between arrivals
+  return (world) => {
+    if (!world.spawnState) world.spawnState = {};
+    for (const approachId of APPROACH_IDS) {
+      let st = world.spawnState[approachId];
+      if (!st) {
+        // First arrival is one exponential draw out, not at t = 0.
+        st = world.spawnState[approachId] = {
+          nextAt: world.time + world.streams.demand.exponential(meanHeadway),
+        };
+      }
+      while (st.nextAt <= world.time) {
+        if (trySpawn(world, approachId)) {
+          st.nextAt += world.streams.demand.exponential(meanHeadway);
+        } else {
+          // Lane blocked: retry soon instead of dropping the vehicle.
+          st.nextAt = world.time + RETRY_SECONDS;
+          break;
+        }
+      }
+    }
+  };
+}

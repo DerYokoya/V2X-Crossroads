@@ -1,0 +1,257 @@
+// Vehicle agent: route following, IDM car-following, signal obedience, and
+// junction conflict-zone reservation (M1-05 through M1-08).
+//
+// A vehicle's route is [inboundLaneId, movementId, outboundLaneId], produced
+// by getRoute(network, laneId, movementType). `s` is the arc-length position
+// of the front bumper on the current path; the vehicle occupies
+// [s - length, s].
+//
+// Headless: no DOM, no Three.js, no wall-clock, no Math.random.
+
+import { DT, IDM, SIGNAL } from '../sim/config.js';
+import { getRoute, samplePath, ZONE } from '../sim/network.js';
+
+// Vehicle types. v0/aMax/b are the IDM parameters per type.
+export const VEHICLE_TYPES = Object.freeze({
+  car: Object.freeze({ length: 4.5, width: 1.8, v0: 12, aMax: 2.0, b: 2.5, share: 0.75 }),
+  van: Object.freeze({ length: 5.5, width: 2.0, v0: 11, aMax: 1.8, b: 2.5, share: 0.15 }),
+  truck: Object.freeze({ length: 9.0, width: 2.5, v0: 10, aMax: 1.2, b: 3.0, share: 0.1 }),
+});
+
+export function pathOf(network, pathId) {
+  return network.lanes[pathId] ?? network.movements[pathId];
+}
+
+/** Center-of-vehicle position and heading for rendering/metrics. */
+export function vehiclePose(network, v) {
+  const path = pathOf(network, v.route[v.seg]);
+  return samplePath(path, Math.max(0, v.s - v.length / 2));
+}
+
+/**
+ * Create a vehicle at the start of an inbound lane.
+ * The caller (spawn system) resolves the route via getRoute() so this stays
+ * pure. seg 0 with s = length puts the rear bumper at the path start.
+ */
+export function createVehicle({ id, approach, type = 'car', route, movementType }) {
+  const t = VEHICLE_TYPES[type] ?? VEHICLE_TYPES.car;
+  return {
+    id,
+    kind: 'vehicle',
+    type,
+    length: t.length,
+    width: t.width,
+    v0: t.v0,
+    aMax: t.aMax,
+    b: t.b,
+    approach,
+    movementType,
+    route,
+    seg: 0,
+    s: t.length,
+    v: 0,
+    a: 0,
+    stopped: true, // counts stop-start events for the emissions proxy
+    idleTime: 0,
+    stops: 0,
+    // Filled in by later issues: equipped flag (M3-03), driver params (M2-01).
+  };
+}
+
+// Resolve a vehicle's full route for a lane + movement choice.
+export function vehicleRoute(network, laneId, movementType) {
+  return getRoute(network, laneId, movementType);
+}
+
+// Can the driver stop before the stop line? Used for the yellow-light call.
+function canStopComfortably(v, distToLine) {
+  return distToLine >= v * SIGNAL.reactionSeconds + (v * v) / (2 * SIGNAL.comfortDecel);
+}
+
+// Junction zone ids a vehicle currently occupies, based on where it is:
+// on a movement path -> the movement id; near the stop line on an inbound
+// lane -> "tail:<laneId>"; near the start of an outbound lane -> "head:<laneId>".
+function occupiedZones(network, v) {
+  const pathId = v.route[v.seg];
+  const path = pathOf(network, pathId);
+  if (network.movements[pathId]) return [pathId];
+  const lane = network.lanes[pathId];
+  if (!lane) return [];
+  const center = v.s - v.length / 2;
+  if (lane.kind === 'inbound' && center > path.length - ZONE.TAIL_LENGTH) {
+    return [`tail:${pathId}`];
+  }
+  if (lane.kind === 'outbound' && center < ZONE.HEAD_LENGTH) {
+    return [`head:${pathId}`];
+  }
+  return [];
+}
+
+/**
+ * May vehicle v enter movement `movementId` this tick? Blocked when any
+ * conflicting zone is occupied or reserved. Tail zones (queued approach
+ * traffic) do not block left-turn entrants: lefts must be able to commit so
+ * that opposing straight/right traffic waiting behind them can follow —
+ * otherwise two facing vehicles could wait on each other's tails forever.
+ */
+function entryBlocked(world, v, movementId, occupied, reserved) {
+  const ignoreTails = v.movementType === 'left';
+  for (const z of world.conflicts.get(movementId) ?? []) {
+    if (!occupied.has(z) && !reserved.has(z)) continue;
+    if (ignoreTails && z.startsWith('tail:')) continue;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Advance every vehicle by dt. Vehicles are processed in world.vehicles order
+ * (spawn order), which keeps conflict-zone reservation deterministic.
+ */
+export function vehicleSystem(world, dt = DT) {
+  const { network } = world;
+
+  // Index vehicles by the path they are currently on.
+  const byPath = new Map();
+  for (const v of world.vehicles) {
+    const pid = v.route[v.seg];
+    let list = byPath.get(pid);
+    if (!list) byPath.set(pid, (list = []));
+    list.push(v);
+  }
+
+  // Junction conflict zones: everything occupied right now + zones reserved
+  // by vehicles that cross into a movement during this tick.
+  const occupied = new Set();
+  const reserved = new Set();
+  for (const v of world.vehicles) {
+    for (const z of occupiedZones(network, v)) occupied.add(z);
+  }
+
+  const finished = [];
+  for (const v of world.vehicles) {
+    stepVehicle(world, v, byPath, occupied, reserved, dt);
+    if (v.seg >= v.route.length) finished.push(v);
+
+    if (v.v < 0.1) {
+      v.idleTime += dt;
+      if (!v.stopped) {
+        v.stopped = true;
+        v.stops += 1;
+      }
+    } else {
+      v.stopped = false;
+    }
+  }
+  if (finished.length > 0) {
+    world.vehicles = world.vehicles.filter((v) => v.seg < v.route.length);
+  }
+}
+
+function stepVehicle(world, v, byPath, occupied, reserved, dt) {
+  const { network } = world;
+  let pathId = v.route[v.seg];
+  let path = pathOf(network, pathId);
+  const lane = network.lanes[pathId];
+  const onInbound = lane?.kind === 'inbound';
+  const nextPathId = v.route[v.seg + 1];
+  const nextIsMovement = nextPathId !== undefined && network.movements[nextPathId] !== undefined;
+
+  // May this vehicle enter its movement path? Re-checked each tick; a vehicle
+  // that crosses below reserves the zone for the rest of the tick.
+  const zoneFree = nextIsMovement && !entryBlocked(world, v, nextPathId, occupied, reserved);
+
+  // Signal state for this approach (always green if no signal system is wired).
+  const signalState = world.signal ? world.signal.signalFor(v.approach) : 'green';
+  const distToLine = path.length - v.s;
+  // Yellow: stop if we can stop comfortably, otherwise proceed through.
+  const signalBlocks =
+    onInbound &&
+    (signalState === 'red' ||
+      (signalState === 'yellow' && canStopComfortably(v.v, distToLine)));
+
+  // Hold at the stop line when the signal blocks OR the junction zone is busy.
+  const holdAtLine = onInbound && (signalBlocks || !zoneFree);
+
+  // --- Leader search: same path ahead, then vehicles on upcoming route paths.
+  let gap = Infinity;
+  let leadV = 0;
+  const consider = (g, lv) => {
+    if (g < gap) {
+      gap = g;
+      leadV = lv;
+    }
+  };
+  for (const o of byPath.get(pathId) ?? []) {
+    if (o !== v && o.s > v.s) consider(o.s - o.length - v.s, o.v);
+  }
+  // Vehicles on sibling movement paths from the same inbound lane are still
+  // ahead of us in the same corridor until the paths diverge.
+  if (onInbound) {
+    for (const mid of Object.values(lane.movementIds)) {
+      for (const o of byPath.get(mid) ?? []) {
+        consider(path.length - v.s + o.s - o.length, o.v);
+      }
+    }
+  }
+  let distToNextPath = path.length - v.s;
+  for (let k = v.seg + 1; k < v.route.length; k++) {
+    for (const o of byPath.get(v.route[k]) ?? []) {
+      consider(distToNextPath + o.s - o.length, o.v);
+    }
+    if (k + 1 < v.route.length) distToNextPath += pathOf(network, v.route[k]).length;
+  }
+  if (holdAtLine) {
+    const stopGap = path.length - SIGNAL.stopMargin - v.s;
+    if (stopGap < gap) {
+      gap = stopGap;
+      leadV = 0;
+    }
+  }
+
+  // --- IDM acceleration.
+  let a;
+  if (gap === Infinity) {
+    a = v.aMax * (1 - Math.pow(v.v / v.v0, IDM.delta));
+  } else {
+    const dv = v.v - leadV;
+    const sStar =
+      IDM.minGap + Math.max(0, v.v * IDM.headway + (v.v * dv) / (2 * Math.sqrt(v.aMax * v.b)));
+    a = v.aMax * (1 - Math.pow(v.v / v.v0, IDM.delta) - (sStar * sStar) / (gap * gap));
+    if (gap < 0.5) a = Math.min(a, -v.b);
+  }
+  a = Math.min(v.aMax, Math.max(-v.b, a));
+  v.a = a;
+
+  // --- Integrate, never letting the gap to the leader shrink below 0.3 m.
+  v.v = Math.max(0, v.v + a * dt);
+  const maxTravel = gap === Infinity ? Infinity : Math.max(0, gap - 0.3);
+  if (v.v * dt > maxTravel) v.v = maxTravel / dt;
+  v.s += v.v * dt;
+
+  // Never cross the stop line while held.
+  if (holdAtLine && v.s > path.length - SIGNAL.stopMargin) {
+    v.s = path.length - SIGNAL.stopMargin;
+    v.v = 0;
+  }
+
+  // --- Advance along the route.
+  while (v.s >= path.length && v.seg < v.route.length) {
+    const overshoot = v.s - path.length;
+    const entering = v.seg + 1 < v.route.length ? v.route[v.seg + 1] : null;
+    if (entering && network.movements[entering]) {
+      if (entryBlocked(world, v, entering, occupied, reserved)) {
+        // Zone got busy this tick: wait at the line.
+        v.s = path.length - SIGNAL.stopMargin;
+        v.v = 0;
+        break;
+      }
+      reserved.add(entering);
+    }
+    v.seg += 1;
+    v.s = overshoot;
+    if (v.seg >= v.route.length) break;
+    pathId = v.route[v.seg];
+    path = pathOf(network, pathId);
+  }
+}

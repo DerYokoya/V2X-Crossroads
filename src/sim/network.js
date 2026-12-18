@@ -257,6 +257,103 @@ export function samplePath(path, s) {
   };
 }
 
+/**
+ * Junction conflict zones (M1-08).
+ *
+ * Three zone kinds, all keyed by string id:
+ *   - movement id        e.g. "N-in-0:right"  — the path through the junction
+ *   - "tail:<laneId>"    last TAIL_LENGTH m of an inbound lane (queue area)
+ *   - "head:<laneId>"    first HEAD_LENGTH m of an outbound lane (exit area)
+ *
+ * Two zones conflict when their sampled centerlines come within MIN_GAP
+ * meters. Tails/heads matter because a turning vehicle's swept path can clip
+ * a queued vehicle, and a backed-up exit lane can trap a vehicle inside the
+ * junction. Pairs are only computed when at least one side is a movement,
+ * and a movement never conflicts with the tail of its own fromLane or the
+ * head of its own toLane.
+ *
+ * @returns {Map<string, string[]>} zoneId -> conflicting zoneIds
+ */
+export const ZONE = Object.freeze({
+  TAIL_LENGTH: 30, // m of inbound lane treated as junction-adjacent queue
+  HEAD_LENGTH: 15, // m of outbound lane treated as junction exit area
+  // Required centerline clearance. Straight zones only need room for vehicle
+  // widths; any pair involving a turning path needs extra room because a
+  // turning vehicle's body sweeps well beyond its centerline (off-tracking).
+  STRAIGHT_GAP: 2.6,
+  TURN_GAP: 4.2,
+  TURN_HEADING_CHANGE: 0.4, // rad of heading change that counts as a turn
+  SAMPLE_STEP: 1.5, // m between conflict-check samples
+});
+
+function zoneSamples(path, s0, s1) {
+  const pts = [];
+  const n = Math.max(2, Math.ceil((s1 - s0) / ZONE.SAMPLE_STEP) + 1);
+  for (let i = 0; i < n; i++) pts.push(samplePath(path, s0 + ((s1 - s0) * i) / (n - 1)));
+  return pts;
+}
+
+export function computeMovementConflicts(network) {
+  const zones = [];
+  const addZone = (id, kind, path, s0, s1, extra = {}) => {
+    const pts = zoneSamples(path, s0, s1);
+    // Heading change along the zone decides which gap applies.
+    const turn =
+      pts.length > 1 &&
+      Math.abs(Math.atan2(Math.sin(pts[pts.length - 1].heading - pts[0].heading), Math.cos(pts[pts.length - 1].heading - pts[0].heading))) >
+        ZONE.TURN_HEADING_CHANGE;
+    zones.push({ id, kind, pts, turn, ...extra });
+  };
+  for (const [id, m] of Object.entries(network.movements)) {
+    addZone(id, 'movement', m, 0, m.length, { fromLane: m.fromLane, toLane: m.toLane });
+  }
+  for (const [id, lane] of Object.entries(network.lanes)) {
+    if (lane.kind === 'inbound') {
+      addZone(`tail:${id}`, 'tail', lane, Math.max(0, lane.length - ZONE.TAIL_LENGTH), lane.length, {
+        laneId: id,
+      });
+    } else {
+      addZone(`head:${id}`, 'head', lane, 0, Math.min(ZONE.HEAD_LENGTH, lane.length), { laneId: id });
+    }
+  }
+
+  const conflicts = new Map(zones.map((z) => [z.id, []]));
+  const skip = (a, b) => {
+    // Only pairs involving a movement can block a junction entry.
+    if (a.kind !== 'movement' && b.kind !== 'movement') return true;
+    const mov = a.kind === 'movement' ? a : b;
+    const other = a.kind === 'movement' ? b : a;
+    // A movement never conflicts with the tail of its own fromLane or the
+    // head of its own toLane: every vehicle using it passes through those.
+    if (other.kind === 'tail' && other.laneId === mov.fromLane) return true;
+    if (other.kind === 'head' && other.laneId === mov.toLane) return true;
+    // Vehicles on sibling movements of one lane are separated by car-following.
+    if (other.kind === 'movement' && other.fromLane === mov.fromLane) return true;
+    return false;
+  };
+
+  for (let i = 0; i < zones.length; i++) {
+    for (let j = i + 1; j < zones.length; j++) {
+      const a = zones[i];
+      const b = zones[j];
+      if (skip(a, b)) continue;
+      const required = a.turn || b.turn ? ZONE.TURN_GAP : ZONE.STRAIGHT_GAP;
+      let min = Infinity;
+      for (const pa of a.pts) {
+        for (const pb of b.pts) {
+          const d = Math.hypot(pa.x - pb.x, pa.y - pb.y);
+          if (d < min) min = d;
+        }
+      }
+      if (min < required) {
+        conflicts.get(a.id).push(b.id);
+        conflicts.get(b.id).push(a.id);
+      }
+    }
+  }
+  return conflicts;
+}
+
 // The ordered ids a vehicle follows for a given inbound lane and movement type:
 // [inbound lane, movement path, outbound lane]. Returns null if the lane does
 // not allow that movement.

@@ -8,8 +8,8 @@ import { createWorld } from './world.js';
  * iteration order, so it must stay stable for determinism.
  * No wall-clock time and no Math.random() in here: the engine only counts ticks.
  */
-export function createEngine({ seed, systems = [] }) {
-  const world = createWorld(seed);
+export function createEngine({ seed, systems = [], network } = {}) {
+  const world = createWorld(seed, network);
   const pipeline = Object.freeze([...systems]);
 
   const engine = {
