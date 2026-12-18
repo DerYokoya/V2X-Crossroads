@@ -19,9 +19,15 @@ export const IDM = Object.freeze({
   delta: 4, // acceleration exponent
 });
 
-// Signal obedience (M1-08).
+// Signal obedience (M1-08) and violation behavior (M2-06).
 export const SIGNAL = Object.freeze({
   reactionSeconds: 1.0, // assumed perception-reaction for yellow decisions
   comfortDecel: 3.0, // m/s^2, comfortable braking for the stop/go call
   stopMargin: 0.3, // m, how far before the stop line a held vehicle waits
+  // Baseline violation shares (M2-06), sampled per driver from the behavior
+  // stream. Violators still respect junction conflict zones, so they create
+  // near-miss/PET events rather than guaranteed collisions.
+  violationRedShare: 0.02, // fraction that run a red when close to the line
+  violationYellowShare: 0.06, // fraction that always proceed on yellow
+  violationRunDistance: 25, // m before the stop line where a red-runner commits
 });

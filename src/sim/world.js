@@ -18,6 +18,7 @@ export function createWorld(seed, networkConfig = {}) {
     conflicts: computeMovementConflicts(network),
     vehicles: [],
     vehicleSeq: 0,
+    completed: [], // vehicles that finished their route, kept for flow metrics (M2-04)
     signal: null, // set by signalSystem each tick
     spawnState: null, // per-approach arrival clocks, created by the spawn system
   };

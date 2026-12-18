@@ -9,7 +9,7 @@
 
 import { APPROACH_IDS } from '../sim/network.js';
 import { createVehicle, VEHICLE_TYPES, vehicleRoute } from './vehicle.js';
-import { DEMAND } from '../sim/config.js';
+import { DEMAND, SIGNAL } from '../sim/config.js';
 
 // How far back along an inbound lane must be clear before a vehicle may spawn.
 const SPAWN_CLEAR_GAP = 12; // m between the leader's rear bumper and s = 0
@@ -59,6 +59,14 @@ function trySpawn(world, approachId) {
   if (!route) return false;
   // Per-driver reaction time from the behavior stream (M2-01), ~N(1.1, 0.25) s.
   const reactionTime = Math.min(2.0, Math.max(0.5, world.streams.behavior.normal(1.1, 0.25)));
+  // Baseline signal-violation propensity (M2-06), same stream.
+  const vr = world.streams.behavior.next();
+  const signalViolation =
+    vr < SIGNAL.violationRedShare
+      ? 'red'
+      : vr < SIGNAL.violationRedShare + SIGNAL.violationYellowShare
+        ? 'yellow'
+        : null;
   const vehicle = createVehicle({
     id: world.vehicleSeq,
     approach: approachId,
@@ -66,8 +74,10 @@ function trySpawn(world, approachId) {
     route,
     movementType,
     reactionTime,
+    signalViolation,
   });
   world.vehicleSeq += 1;
+  vehicle.spawnTime = world.time;
   world.vehicles.push(vehicle);
   return true;
 }

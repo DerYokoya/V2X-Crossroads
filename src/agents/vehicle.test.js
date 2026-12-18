@@ -61,3 +61,96 @@ describe('driver reaction delay (M2-01)', () => {
     );
   });
 });
+
+// Place a vehicle on N-in-0, 20 m before the stop line, and return the engine.
+function vehicleNearLine({ signalViolation = null, distToLine = 20, speed = 8 } = {}) {
+  const e = createEngine({ seed: 5, systems: [vehicleSystem] });
+  const laneId = 'N-in-0';
+  const v = createVehicle({
+    id: 0,
+    approach: 'N',
+    type: 'car',
+    route: vehicleRoute(e.world.network, laneId, 'straight'),
+    movementType: 'straight',
+    reactionTime: 0.5,
+    signalViolation,
+  });
+  v.s = e.world.network.lanes[laneId].length - distToLine;
+  v.v = speed;
+  e.world.vehicles.push(v);
+  return { e, v };
+}
+
+const ALWAYS = (state) => ({ signalFor: () => state });
+
+describe('signal violations (M2-06)', () => {
+  it('a compliant driver stops at red; a red-runner inside run distance crosses', () => {
+    for (const [violation, shouldCross] of [
+      [null, false],
+      ['red', true],
+    ]) {
+      const { e, v } = vehicleNearLine({ signalViolation: violation });
+      e.world.signal = ALWAYS('red');
+      for (let i = 0; i < 1200 && v.seg === 0; i++) e.step(); // up to 60 s
+      if (shouldCross) {
+        expect(v.seg).toBeGreaterThan(0);
+        expect(v.signalViolations).toBe(1);
+      } else {
+        expect(v.seg).toBe(0);
+        expect(v.signalViolations).toBe(0);
+        expect(v.v).toBeLessThan(0.1);
+      }
+    }
+  });
+
+  it('a red-runner far from the line only runs once inside run distance', () => {
+    const { e, v } = vehicleNearLine({ signalViolation: 'red', distToLine: 60 });
+    e.world.signal = ALWAYS('red');
+    // It cannot be across the line early: 3 s of travel cannot cover the
+    // 60 m approach, and the run decision only releases inside 25 m.
+    for (let i = 0; i < 60; i++) e.step();
+    expect(v.seg).toBe(0);
+    // Eventually it reaches the line and runs the red.
+    for (let i = 0; i < 2400 && v.seg === 0; i++) e.step();
+    expect(v.seg).toBeGreaterThan(0);
+    expect(v.signalViolations).toBe(1);
+  });
+
+  it('yellow runners proceed on yellow even when they could stop comfortably', () => {
+    for (const [violation, shouldCross] of [
+      [null, false],
+      ['yellow', true],
+    ]) {
+      // Start already stopped well inside comfortable-stop range: the
+      // compliant driver holds at the line, the violator pulls away.
+      const { e, v } = vehicleNearLine({ signalViolation: violation, distToLine: 8, speed: 0 });
+      e.world.signal = ALWAYS('yellow');
+      for (let i = 0; i < 1200 && v.seg === 0; i++) e.step();
+      if (shouldCross) {
+        expect(v.seg).toBeGreaterThan(0);
+        expect(v.signalViolations).toBe(1);
+      } else {
+        expect(v.seg).toBe(0);
+        expect(v.signalViolations).toBe(0);
+      }
+    }
+  });
+
+  it('spawned drivers carry violation propensity from the behavior stream', () => {
+    const signal = createSignalController({ plan: DEFAULT_PLAN });
+    const e = createEngine({
+      seed: 21,
+      systems: [signalSystem(signal), createSpawnSystem(), vehicleSystem],
+    });
+    e.run(40000); // 2000 s
+    const all = e.world.vehicles.concat(e.world.completed);
+    const violators = all.filter((v) => v.signalViolation !== null);
+    // Expect ~8% (2% red + 6% yellow) of a few hundred vehicles.
+    expect(all.length).toBeGreaterThan(100);
+    const share = violators.length / all.length;
+    expect(share).toBeGreaterThan(0.02);
+    expect(share).toBeLessThan(0.2);
+    expect(violators.some((v) => v.signalViolation === 'red')).toBe(true);
+    expect(violators.some((v) => v.signalViolation === 'yellow')).toBe(true);
+  });
+});

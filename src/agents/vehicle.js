@@ -33,7 +33,15 @@ export function vehiclePose(network, v) {
  * The caller (spawn system) resolves the route via getRoute() so this stays
  * pure. seg 0 with s = length puts the rear bumper at the path start.
  */
-export function createVehicle({ id, approach, type = 'car', route, movementType, reactionTime = 1.0 }) {
+export function createVehicle({
+  id,
+  approach,
+  type = 'car',
+  route,
+  movementType,
+  reactionTime = 1.0,
+  signalViolation = null,
+}) {
   const t = VEHICLE_TYPES[type] ?? VEHICLE_TYPES.car;
   return {
     id,
@@ -57,6 +65,8 @@ export function createVehicle({ id, approach, type = 'car', route, movementType,
     // Driver reaction delay in seconds (M2-01): IDM and stop decisions act on
     // world state observed this long ago. Physical gap clamps stay immediate.
     reactionTime,
+    signalViolation, // 'red' | 'yellow' | null (M2-06)
+    signalViolations: 0, // count of illegal crossings, for flow metrics
     obs: [], // ring of recent observations {t, gap, leadV, hold}
     // Filled in by later issues: equipped flag (M3-03), driver params (M2-01).
   };
@@ -135,7 +145,11 @@ export function vehicleSystem(world, dt = DT) {
   const finished = [];
   for (const v of world.vehicles) {
     stepVehicle(world, v, byPath, occupied, reserved, dt);
-    if (v.seg >= v.route.length) finished.push(v);
+    if (v.seg >= v.route.length) {
+      v.exitTime = world.time;
+      (world.completed ??= []).push(v);
+      finished.push(v);
+    }
 
     if (v.v < 0.1) {
       v.idleTime += dt;
@@ -167,12 +181,20 @@ function stepVehicle(world, v, byPath, occupied, reserved, dt) {
 
   // Signal state for this approach (always green if no signal system is wired).
   const signalState = world.signal ? world.signal.signalFor(v.approach) : 'green';
-  const distToLine = path.length - v.s;
   // Yellow: stop if we can stop comfortably, otherwise proceed through.
-  const signalBlocks =
-    onInbound &&
-    (signalState === 'red' ||
-      (signalState === 'yellow' && canStopComfortably(v.v, distToLine)));
+  // Violators (M2-06): 'yellow' drivers never stop for yellow; 'red' drivers
+  // run a red only once inside violationRunDistance of the stop line.
+  // Junction conflict zones are still enforced for everyone.
+  const distToLine = path.length - v.s;
+  let signalBlocks = false;
+  if (onInbound) {
+    if (signalState === 'red') {
+      signalBlocks = !(v.signalViolation === 'red' && distToLine <= SIGNAL.violationRunDistance);
+    } else if (signalState === 'yellow') {
+      signalBlocks =
+        v.signalViolation !== 'yellow' && canStopComfortably(v.v, distToLine);
+    }
+  }
 
   // --- Leader search: same path ahead, then vehicles on upcoming route paths.
   // physGap/physLeadV describe the physical world NOW and feed only the hard
@@ -270,6 +292,12 @@ function stepVehicle(world, v, byPath, occupied, reserved, dt) {
         v.s = path.length - SIGNAL.stopMargin;
         v.v = 0;
         break;
+      }
+      // Crossing against the signal counts as a violation (M2-06). Only
+      // configured violators can reach this on red; yellow runners are
+      // counted when they had room to stop comfortably.
+      if (signalState === 'red' || (signalState === 'yellow' && v.signalViolation === 'yellow')) {
+        v.signalViolations += 1;
       }
       reserved.add(entering);
     }
