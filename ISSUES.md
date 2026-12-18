@@ -32,7 +32,7 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: `engine.step()` advances exactly 0.05 s; headless run of 10,000 ticks completes in Node; render loop uses an accumulator and never changes sim dt.
 
-**M1-04. Road network and lane geometry** `Essential`
+**🟢 M1-04. Road network and lane geometry** `Essential`
 
 - AC: four approaches with defined lanes, stop lines, and movement paths (straight, left, right) through the junction; lane data exposed as plain objects.
 
