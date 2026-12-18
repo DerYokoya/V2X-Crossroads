@@ -22,6 +22,17 @@ export function createWorld(seed, networkConfig = {}) {
     vehicles: [],
     vehicleSeq: 0,
     completed: [], // vehicles that finished their route, kept for flow metrics (M2-04)
+    // V2X (M3): per-tick inbox of delivered messages and cumulative stats.
+    v2xInbox: {}, // receiverVehicleId -> [message]
+    v2xStats: {
+      sent: 0, // broadcasts transmitted
+      receptions: 0, // receiver-link evaluations that passed range+occlusion
+      delivered: 0, // messages actually delivered
+      dropped: 0, // receptions lost to channel loss
+      latencySum: 0,
+      latencyCount: 0,
+      bytesSent: 0, // serialized message bytes transmitted
+    },
     signal: null, // set by signalSystem each tick
     spawnState: null, // per-approach arrival clocks, created by the spawn system
   };

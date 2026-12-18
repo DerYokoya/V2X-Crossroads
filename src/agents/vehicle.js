@@ -8,7 +8,7 @@
 //
 // Headless: no DOM, no Three.js, no wall-clock, no Math.random.
 
-import { DT, IDM, SIGNAL } from '../sim/config.js';
+import { DT, IDM, SIGNAL, V2X } from '../sim/config.js';
 import { getRoute, samplePath, ZONE } from '../sim/network.js';
 
 // Vehicle types. v0/aMax/b are the IDM parameters per type.
@@ -41,6 +41,7 @@ export function createVehicle({
   movementType,
   reactionTime = 1.0,
   signalViolation = null,
+  equipped = false,
 }) {
   const t = VEHICLE_TYPES[type] ?? VEHICLE_TYPES.car;
   return {
@@ -67,6 +68,8 @@ export function createVehicle({
     reactionTime,
     signalViolation, // 'red' | 'yellow' | null (M2-06)
     signalViolations: 0, // count of illegal crossings, for flow metrics
+    equipped, // V2X radio fitted (M3-03)
+    v2xAlert: null, // active collision warning {ttc, until} (M3-04)
     obs: [], // ring of recent observations {t, gap, leadV, hold}
     // Filled in by later issues: equipped flag (M3-03), driver params (M2-01).
   };
@@ -127,7 +130,6 @@ const GAP_ACCEPT = Object.freeze({
  */
 function travelTime(dist, v0, aMax, uMax) {
   if (dist <= 0) return 0;
-  const u = Math.min(uMax, Math.max(v0, 0.1));
   if (v0 >= uMax) return dist / v0;
   const dAcc = (uMax * uMax - v0 * v0) / (2 * aMax);
   if (dist <= dAcc) {
@@ -351,6 +353,10 @@ function stepVehicle(world, v, byPath, occupied, reserved, occupants, dt) {
     if (gap < 0.5) a = Math.min(a, -v.b);
   }
   a = Math.min(v.aMax, Math.max(-v.b, a));
+  // V2X collision warning (M3-04): an active alert overrides with braking.
+  if (v.v2xAlert && v.v2xAlert.until > world.time) {
+    a = Math.min(a, -V2X.brakeDecel);
+  }
   v.a = a;
 
   // --- Integrate. The hard gap clamp uses the CURRENT physical gap so two

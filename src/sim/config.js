@@ -31,3 +31,19 @@ export const SIGNAL = Object.freeze({
   violationYellowShare: 0.06, // fraction that always proceed on yellow
   violationRunDistance: 25, // m before the stop line where a red-runner commits
 });
+
+// V2X (M3): penetration, beaconing, channel, and warning thresholds.
+export const V2X = Object.freeze({
+  penetrationRate: 0.5, // fraction of vehicles equipped at spawn
+  bsmInterval: 0.1, // s between BSM broadcasts = 10 Hz
+  spaInterval: 1.0, // s between SPaT broadcasts
+  channel: Object.freeze({
+    latency: 0.1,
+    jitter: 0.05,
+    lossRate: 0.05,
+    range: 300,
+  }),
+  ttcThreshold: 1.5, // s, collision-warning trigger
+  brakeDecel: 3.0, // m/s^2 auto-brake deceleration
+  alertDuration: 0.6, // s an alert stays active without refresh
+});

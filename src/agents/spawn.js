@@ -9,7 +9,7 @@
 
 import { APPROACH_IDS } from '../sim/network.js';
 import { createVehicle, VEHICLE_TYPES, vehicleRoute } from './vehicle.js';
-import { DEMAND, SIGNAL } from '../sim/config.js';
+import { DEMAND, SIGNAL, V2X } from '../sim/config.js';
 
 // How far back along an inbound lane must be clear before a vehicle may spawn.
 const SPAWN_CLEAR_GAP = 12; // m between the leader's rear bumper and s = 0
@@ -39,7 +39,7 @@ function laneIsClear(world, laneId, newLength) {
   return true;
 }
 
-function trySpawn(world, approachId) {
+function trySpawn(world, approachId, penetrationRate) {
   const { network, streams } = world;
   const approach = network.approaches[approachId];
   const rng = streams.demand;
@@ -75,6 +75,10 @@ function trySpawn(world, approachId) {
     movementType,
     reactionTime,
     signalViolation,
+    // V2X equipment (M3-03): drawn from the network stream so demand and
+    // driver-behavior draws are never perturbed. At 0% penetration the draw
+    // is skipped entirely, keeping the run bit-identical to baseline.
+    equipped: penetrationRate > 0 ? world.streams.network.chance(penetrationRate) : false,
   });
   world.vehicleSeq += 1;
   vehicle.spawnTime = world.time;
@@ -85,7 +89,10 @@ function trySpawn(world, approachId) {
 /**
  * Engine system factory. `ratePerApproachPerHour` defaults to DEMAND's value.
  */
-export function createSpawnSystem({ ratePerApproachPerHour = DEMAND.ratePerApproachPerHour } = {}) {
+export function createSpawnSystem({
+  ratePerApproachPerHour = DEMAND.ratePerApproachPerHour,
+  penetrationRate = V2X.penetrationRate,
+} = {}) {
   const meanHeadway = 3600 / ratePerApproachPerHour; // seconds between arrivals
   return (world) => {
     if (!world.spawnState) world.spawnState = {};
@@ -98,7 +105,7 @@ export function createSpawnSystem({ ratePerApproachPerHour = DEMAND.ratePerAppro
         };
       }
       while (st.nextAt <= world.time) {
-        if (trySpawn(world, approachId)) {
+        if (trySpawn(world, approachId, penetrationRate)) {
           st.nextAt += world.streams.demand.exponential(meanHeadway);
         } else {
           // Lane blocked: retry soon instead of dropping the vehicle.

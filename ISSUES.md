@@ -92,19 +92,19 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 ### Milestone 3: V2X core (Dec 22-23)
 
-**M3-01. Message types: BSM, SPaT** `Essential`
+🟢 **M3-01. Message types: BSM, SPaT** `Essential`
 
 - AC: typed message objects with sender, timestamp, and payload fields; serialized size tracked.
 
-**M3-02. Channel model** `Essential`
+🟢 **M3-02. Channel model** `Essential`
 
 - AC: configurable latency, jitter, packet loss, range, and radio occlusion; delivery uses the network stream; unit tests for loss rate and latency distribution.
 
-**M3-03. Penetration rate and equipped flag** `Essential`
+🟢 **M3-03. Penetration rate and equipped flag** `Essential`
 
 - AC: each vehicle is equipped or not at spawn, independent of the demand stream’s other draws; 0% V2X arm output equals baseline exactly (test).
 
-**M3-04. V2V collision warning and auto-brake** `Essential`
+🟢 **M3-04. V2V collision warning and auto-brake** `Essential`
 
 - AC: equipped vehicles broadcast at 10 Hz; receivers compute TTC and brake; hidden-vehicle scenario shows fewer conflicts than baseline.
 
