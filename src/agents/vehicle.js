@@ -55,6 +55,7 @@ export function createVehicle({
     b: t.b,
     approach,
     movementType,
+    movementId: route[1], // junction movement path id, for V2X conflict checks
     route,
     seg: 0,
     s: t.length,
@@ -70,6 +71,7 @@ export function createVehicle({
     signalViolations: 0, // count of illegal crossings, for flow metrics
     equipped, // V2X radio fitted (M3-03)
     v2xAlert: null, // active collision warning {ttc, until} (M3-04)
+    spatMsg: null, // freshest SPaT message for the speed advisory (M3-05)
     obs: [], // ring of recent observations {t, gap, leadV, hold}
     // Filled in by later issues: equipped flag (M3-03), driver params (M2-01).
   };
@@ -282,6 +284,31 @@ function stepVehicle(world, v, byPath, occupied, reserved, occupants, dt) {
     }
   }
 
+  // V2I speed advisory (M3-05): an equipped vehicle with a fresh SPaT on red
+  // skips the stop-line hold when it will arrive during the upcoming green
+  // anyway at its current pace — no speed modulation, it just doesn't brake
+  // for a red it would beat. If traffic or a skipped phase ruins the
+  // estimate, advisoryGo drops next tick and the normal hold + stop-line
+  // clamp applies, so the vehicle can never cross on red because of this.
+  let advisoryGo = false;
+  if (
+    onInbound &&
+    signalState === 'red' &&
+    v.equipped &&
+    !v.signalViolation &&
+    v.v > 0.3 &&
+    v.spatMsg &&
+    world.time - v.spatMsg.time < 1.5
+  ) {
+    const timing = v.spatMsg.payload.timing?.[v.approach];
+    if (timing && timing.greenIn > 0.5 && timing.greenLength > 2) {
+      const tArr = distToLine / Math.max(v.v, 1);
+      if (tArr > timing.greenIn + 0.5 && tArr < timing.greenIn + timing.greenLength - 1) {
+        advisoryGo = true;
+      }
+    }
+  }
+
   // --- Leader search: same path ahead, then vehicles on upcoming route paths.
   // physGap/physLeadV describe the physical world NOW and feed only the hard
   // overlap clamp. The driver's decisions use observations delayed by
@@ -315,7 +342,9 @@ function stepVehicle(world, v, byPath, occupied, reserved, occupants, dt) {
   }
 
   // Decision inputs for THIS tick (what the driver would see instantly).
-  const holdNow = onInbound && (signalBlocks || !zoneFree);
+  // advisoryGo (M3-05) suppresses the signal hold while the vehicle is
+  // committed to arriving after green; zone holds always apply.
+  const holdNow = onInbound && ((signalBlocks && !advisoryGo) || !zoneFree);
   let decGap = physGap;
   let decLeadV = physLeadV;
   if (holdNow) {
@@ -353,8 +382,16 @@ function stepVehicle(world, v, byPath, occupied, reserved, occupants, dt) {
     if (gap < 0.5) a = Math.min(a, -v.b);
   }
   a = Math.min(v.aMax, Math.max(-v.b, a));
-  // V2X collision warning (M3-04): an active alert overrides with braking.
-  if (v.v2xAlert && v.v2xAlert.until > world.time) {
+  // V2X collision warning (M3-04): brake only on a persistent imminent
+  // collision (TTC < 0.8 s held for 0.3 s). Constant-velocity TTC is
+  // pessimistic in stop-and-go junction traffic, so routine warnings are
+  // advisory-only — braking on every alert gridlocks discharge.
+  if (
+    v.v2xAlert &&
+    v.v2xAlert.until > world.time &&
+    v.v2xAlert.ttc < 0.6 &&
+    world.time - v.v2xAlert.since > 0.4
+  ) {
     a = Math.min(a, -V2X.brakeDecel);
   }
   v.a = a;

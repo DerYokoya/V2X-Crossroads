@@ -40,6 +40,12 @@ function posOf(world, agent) {
 export function broadcast(world, channel, msg, fromAgent) {
   const stats = world.v2xStats;
   stats.sent += 1;
+  // Infrastructure overhears every BSM: the adaptive signal (M3-06) reads
+  // world.v2xReports for approaching-vehicle demand. Only equipped vehicles
+  // broadcast, so this is genuinely V2I-reported demand.
+  if (msg.type === 'BSM') {
+    (world.v2xReports ??= {})[msg.sender] = msg;
+  }
   const from = posOf(world, fromAgent);
   let scheduled = 0;
   for (const v of world.vehicles) {

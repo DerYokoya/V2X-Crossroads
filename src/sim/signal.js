@@ -72,15 +72,21 @@ function validatePlan(plan) {
  * @param {object} [options]
  * @param {object} [options.plan] signal plan; defaults to DEFAULT_PLAN
  */
-export function createSignalController({ plan = DEFAULT_PLAN } = {}) {
+/** Validate a plan and return its normalized phase list. Shared by the
+ * fixed-time and adaptive controllers so both see identical stage timing. */
+export function compilePlan(plan) {
   validatePlan(plan);
-  const phases = plan.phases.map((p) => ({
+  return plan.phases.map((p) => ({
     id: p.id,
     green: p.green,
     yellow: p.yellow ?? DEFAULT_YELLOW,
     allRed: p.allRed ?? DEFAULT_ALL_RED,
     approaches: Object.freeze([...p.approaches]),
   }));
+}
+
+export function createSignalController({ plan = DEFAULT_PLAN } = {}) {
+  const phases = compilePlan(plan);
 
   let phaseIndex = 0;
   let stage = 'green'; // 'green' | 'yellow' | 'allRed'
@@ -101,6 +107,33 @@ export function createSignalController({ plan = DEFAULT_PLAN } = {}) {
       phaseIndex = (phaseIndex + 1) % phases.length;
     }
     stageElapsed = 0;
+  }
+
+  /**
+   * Forecast the stage sequence for one approach over the next full cycle,
+   * starting from the current position. Each segment is {dur, green} where
+   * green means signalFor(approachId) === 'green' during that segment.
+   */
+  function forecastSegments(approachId) {
+    const segs = [];
+    let pi = phaseIndex;
+    let st = stage;
+    let el = stageElapsed;
+    for (let k = 0; k < phases.length * 3 + 1; k++) {
+      const ph = phases[pi];
+      const full = st === 'green' ? ph.green : st === 'yellow' ? ph.yellow : ph.allRed;
+      const dur = Math.max(0, full - (k === 0 ? el : 0));
+      if (dur > 1e-9) {
+        segs.push({ dur, green: st === 'green' && ph.approaches.includes(approachId) });
+      }
+      if (st === 'green') st = 'yellow';
+      else if (st === 'yellow') st = 'allRed';
+      else {
+        st = 'green';
+        pi = (pi + 1) % phases.length;
+      }
+    }
+    return segs;
   }
 
   return {
@@ -147,13 +180,41 @@ export function createSignalController({ plan = DEFAULT_PLAN } = {}) {
       if (stage === 'yellow') return served ? 'yellow' : 'red';
       return 'red';
     },
+
+    /** Seconds until this approach next sees green (0 if green now). */
+    secondsUntilGreen(approachId) {
+      let t = 0;
+      for (const seg of forecastSegments(approachId)) {
+        if (seg.green) return t;
+        t += seg.dur;
+      }
+      return t;
+    },
+
+    /**
+     * Timing advisory for one approach: seconds until green, and the length
+     * of that upcoming green window. greenIn is 0 while green; greenLength
+     * is the remaining green time now or the full next green duration.
+     */
+    timingFor(approachId) {
+      const segs = forecastSegments(approachId);
+      let t = 0;
+      for (const seg of segs) {
+        if (seg.green) {
+          return { greenIn: t, greenLength: seg.dur };
+        }
+        t += seg.dur;
+      }
+      return { greenIn: t, greenLength: 0 };
+    },
   };
 }
 
-/** Engine system adapter: steps the controller once per tick. */
+/** Engine system adapter: steps the controller once per tick. `world` is
+ * passed through so adaptive controllers (src/policy) can read traffic. */
 export function signalSystem(controller) {
   return (world, dt) => {
-    controller.step(dt);
+    controller.step(dt, world);
     world.signal = controller;
   };
 }

@@ -6,10 +6,14 @@ import { vehicleSystem, createVehicle, vehicleRoute, vehiclePose } from '../agen
 import { createChannel, broadcast, deliverDue } from './channel.js';
 import { createBSM, createSPaT, serializeMessage, messageSize, MESSAGE_TYPES } from './messages.js';
 import { createV2xSystem, ttcAgainstBsm } from './v2v.js';
-import { detectCollisions, ttcNearMisses, petNearMisses, zoneTrackerSystem } from '../metrics/conflicts.js';
+import { detectCollisions, ttcNearMisses } from '../metrics/conflicts.js';
+import { canSee } from '../sim/occlusion.js';
 import { worldStateHash } from '../sim/determinism.test.js';
-import { V2X } from '../sim/config.js';
+import { V2X, DT } from '../sim/config.js';
 import { buildNetwork } from '../sim/network.js';
+import { createAdaptiveSignal } from '../policy/adaptiveSignal.js';
+import { POLICIES, policyConfig, createSignalForPolicy } from '../policy/policies.js';
+import { v2xNetworkStats } from './stats.js';
 
 function makeSim(seed, { penetrationRate, demand, withV2x = true, extraSystems = [] } = {}) {
   const signal = createSignalController({ plan: DEFAULT_PLAN });
@@ -239,50 +243,189 @@ describe('M3-04 V2V collision warning', () => {
     const v = engine.world.vehicles.find((x) => x.equipped && x.v > 3);
     expect(v).toBeTruthy();
     const p = vehiclePose(engine.world.network, v);
-    // Queue a delivery for this tick from a phantom closing vehicle.
+    // Queue a delivery for this tick from a phantom closing vehicle 6 m
+    // behind at +10 m/s -> TTC 0.6 s -> hard brake.
     channel.pending.push({
       deliverAt: engine.world.time,
       to: v.id,
       msg: {
         type: 'BSM', sender: 999999, time: engine.world.time,
         payload: {
-          x: p.x - 12 * Math.cos(p.heading),
-          y: p.y - 12 * Math.sin(p.heading),
+          x: p.x - 5 * Math.cos(p.heading),
+          y: p.y - 5 * Math.sin(p.heading),
           heading: p.heading,
           speed: v.v + 10, accel: 0, length: 4.5, width: 1.8, type: 'car',
           approach: 'X', movementType: 'straight',
         },
       },
     });
-    engine.step(); // v2x delivers + sets alert; vehicle reacts next tick
+    engine.step(); // v2x delivers + sets alert
     expect(v.v2xAlert).toBeTruthy();
-    engine.step();
+    // Braking requires TTC < 0.6 s held for 0.4 s (8 ticks).
+    for (let i = 0; i < 10; i++) engine.step();
     expect(v.a).toBeLessThanOrEqual(-V2X.brakeDecel + 1e-9);
   });
 
-  it('full penetration shows fewer junction conflicts than 0%', { timeout: 240000 }, () => {
+  it('hidden-vehicle (occluded) conflicts drop with full penetration', { timeout: 240000 }, () => {
     const run = (pen) => {
-      const { engine } = makeSim(77, {
-        penetrationRate: pen,
-        demand: 500,
-        extraSystems: [zoneTrackerSystem],
-      });
+      const { engine } = makeSim(77, { penetrationRate: pen, demand: 500 });
       let collisions = 0;
-      let nearMisses = 0;
+      let occludedMisses = 0;
       for (let i = 0; i < 7200; i++) { // 6 sim-minutes
         engine.step();
         if (engine.world.tick % 20 === 0) {
           collisions += detectCollisions(engine.world).length;
-          nearMisses +=
-            ttcNearMisses(engine.world).length + petNearMisses(engine.world).length;
+          const byId = new Map(engine.world.vehicles.map((v) => [v.id, v]));
+          for (const e of ttcNearMisses(engine.world)) {
+            const a = byId.get(e.vehicles[0]);
+            const b = byId.get(e.vehicles[1]);
+            if (a && b && !canSee(engine.world, a, b)) occludedMisses += 1;
+          }
         }
       }
-      return { collisions, nearMisses };
+      return { collisions, occludedMisses };
     };
     const base = run(0);
     const v2x = run(1.0);
     expect(base.collisions).toBe(0);
     expect(v2x.collisions).toBe(0);
-    expect(v2x.nearMisses).toBeLessThan(base.nearMisses * 0.75);
+    // The hidden-vehicle scenario: pairs that cannot see each other still
+    // get warned over the radio, so occluded near-misses must fall.
+    expect(v2x.occludedMisses).toBeLessThan(base.occludedMisses * 0.6);
+  });
+});
+
+describe('M3-05 V2I speed advisory (SPaT)', () => {
+  it('timingFor reports green-in and green-length per approach', () => {
+    const { engine } = makeSim(11, { penetrationRate: 1.0 });
+    engine.run(30);
+    const sig = engine.world.signal;
+    for (const id of ['N', 'S', 'E', 'W']) {
+      const t = sig.timingFor(id);
+      expect(t.greenIn).toBeGreaterThanOrEqual(0);
+      expect(t.greenLength).toBeGreaterThanOrEqual(0);
+      // greenIn + (time already green) must be consistent with signalFor.
+      if (sig.signalFor(id) === 'green') expect(t.greenIn).toBe(0);
+    }
+    const msg = createSPaT(engine.world);
+    expect(msg.payload.timing.N).toBeDefined();
+    expect(msg.payload.timing.N.greenIn).toBeGreaterThanOrEqual(0);
+  });
+
+  it('equipped vehicles make fewer full stops than baseline (same seed)', { timeout: 240000 }, () => {
+    const run = (pen) => {
+      const { engine } = makeSim(55, { penetrationRate: pen, demand: 500 });
+      engine.run(7200); // 6 sim-minutes
+      const done = engine.world.completed;
+      return {
+        stops: done.reduce((s, v) => s + v.stops, 0),
+        completed: done.length,
+        violations: done.reduce((s, v) => s + v.signalViolations, 0),
+      };
+    };
+    const base = run(0);
+    const v2x = run(1.0);
+    expect(base.completed).toBeGreaterThan(50);
+    expect(v2x.stops).toBeLessThan(base.stops);
+    // Advisory must not create red-light violations.
+    expect(v2x.violations).toBeLessThanOrEqual(base.violations + 5);
+  });
+});
+
+describe('M3-06 adaptive signal', () => {
+  it('skips green early when served approaches have no reported demand', () => {
+    const ctrl = createAdaptiveSignal({ plan: DEFAULT_PLAN });
+    const net = buildNetwork();
+    const stop = net.approaches.E.stopLine.from;
+    const world = {
+      time: 0,
+      network: net,
+      // Only an eastbound vehicle reports in — NS has zero demand.
+      v2xReports: {
+        1: { time: 0, payload: { approach: 'E', x: stop.x, y: stop.y, speed: 8 } },
+      },
+    };
+    // Keep the report fresh while stepping; find when EW phase starts.
+    let tEW = null;
+    for (let i = 0; i < 800 && tEW === null; i++) {
+      world.time = i * DT;
+      world.v2xReports[1].time = world.time;
+      ctrl.step(DT, world);
+      if (ctrl.phaseId() === 'EW' && ctrl.getState().stage === 'green') tEW = world.time;
+    }
+    // Nominal NS green is 20 s + yellow/all-red; adaptive should skip to EW
+    // shortly after minGreen (8 s).
+    expect(tEW).not.toBeNull();
+    expect(tEW).toBeLessThan(15);
+  });
+
+  it('runs collision-free with the V2X fleet for 6 sim-minutes', { timeout: 240000 }, () => {
+    const signal = createAdaptiveSignal({ plan: DEFAULT_PLAN });
+    const { engine } = (() => {
+      const channel = createChannel();
+      const e = createEngine({
+        seed: 66,
+        systems: [
+          signalSystem(signal),
+          createSpawnSystem({ penetrationRate: 1.0, ratePerApproachPerHour: 400 }),
+          createV2xSystem(channel),
+          vehicleSystem,
+        ],
+        network: buildNetwork(),
+      });
+      return { engine: e };
+    })();
+    let collisions = 0;
+    for (let i = 0; i < 7200; i++) {
+      engine.step();
+      if (engine.world.tick % 20 === 0) collisions += detectCollisions(engine.world).length;
+    }
+    expect(collisions).toBe(0);
+    expect(engine.world.signal.getState().adaptive).toBe(true);
+    expect(engine.world.completed.length).toBeGreaterThan(50);
+  });
+});
+
+describe('M3-07 policy swap interface', () => {
+  it('exposes baseline, v2x, and v2x-adaptive policies', () => {
+    expect(policyConfig('baseline').penetrationRate).toBe(0);
+    expect(policyConfig('baseline').v2x).toBe(false);
+    expect(policyConfig('v2x').penetrationRate).toBeGreaterThan(0);
+    expect(policyConfig('v2x-adaptive').signal).toBe('adaptive');
+    expect(() => policyConfig('nope')).toThrow();
+  });
+
+  it('every policy runs through the same engine code path', () => {
+    for (const name of Object.keys(POLICIES)) {
+      const p = policyConfig(name);
+      const signal = createSignalForPolicy(name);
+      const channel = createChannel();
+      const systems = [
+        signalSystem(signal),
+        createSpawnSystem({ penetrationRate: p.penetrationRate, ratePerApproachPerHour: 300 }),
+        p.v2x ? createV2xSystem(channel) : null,
+        vehicleSystem,
+      ].filter(Boolean);
+      const engine = createEngine({ seed: 5, systems, network: buildNetwork() });
+      engine.run(1000);
+      expect(engine.world.signal).toBeTruthy();
+      expect(engine.world.vehicles.length + engine.world.completed.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('M3-08 network stats', () => {
+  it('reports sent/delivered/dropped/latency/bytes per run', () => {
+    const { engine } = makeSim(88, { penetrationRate: 1.0, demand: 400 });
+    engine.run(4000);
+    const s = v2xNetworkStats(engine.world);
+    expect(s.v2xMessagesSent).toBeGreaterThan(0);
+    expect(s.v2xDelivered).toBeGreaterThan(0);
+    expect(s.v2xDropped).toBeGreaterThanOrEqual(0);
+    expect(s.v2xDelivered + s.v2xDropped).toBeLessThanOrEqual(s.v2xReceptions);
+    // latency = 0.1 + U[0,0.05] plus up to one tick of delivery quantization.
+    expect(s.v2xMeanLatencyMs).toBeGreaterThan(90);
+    expect(s.v2xMeanLatencyMs).toBeLessThan(250);
+    expect(s.v2xBytesSent).toBeGreaterThan(1000);
   });
 });

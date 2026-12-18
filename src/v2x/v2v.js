@@ -20,6 +20,16 @@ import { broadcast, deliverDue } from './channel.js';
  * Returns seconds > 0 on a collision course, Infinity otherwise.
  */
 export function ttcAgainstBsm(world, v, payload) {
+  // Only warn for geometrically conflicting movement pairs — the conflict
+  // map knows which paths actually cross. Same-path car-following is the
+  // IDM's job, and parallel traffic never produces phantom alerts.
+  if (payload.movementId && v.movementId && world.conflicts) {
+    const conflicts = world.conflicts.get(v.movementId);
+    const has = conflicts?.has ? (z) => conflicts.has(z) : (z) => (conflicts ?? []).includes(z);
+    if (!has(payload.movementId)) return Infinity;
+  } else if (payload.approach === v.approach && payload.movementType === v.movementType) {
+    return Infinity;
+  }
   const p = vehiclePose(world.network, v);
   const rvx = v.v * Math.cos(p.heading);
   const rvy = v.v * Math.sin(p.heading);
@@ -27,30 +37,42 @@ export function ttcAgainstBsm(world, v, payload) {
   const svy = payload.speed * Math.sin(payload.heading);
   const rx = payload.x - p.x;
   const ry = payload.y - p.y;
+  const dist = Math.hypot(rx, ry);
+  if (dist > 25) return Infinity; // warning horizon, not a radar
   const wx = svx - rvx;
   const wy = svy - rvy;
   const w2 = wx * wx + wy * wy;
-  if (w2 < 1e-6) return Infinity;
+  const closing = Math.sqrt(w2);
+  if (closing < 4) return Infinity; // creeping queues are not emergencies
   const ttc = -(rx * wx + ry * wy) / w2;
   if (ttc <= 0 || ttc >= V2X.ttcThreshold) return Infinity;
   // Require a genuinely close closest approach so distant parallels ignore.
   const cx = rx + wx * ttc;
   const cy = ry + wy * ttc;
-  if (Math.hypot(cx, cy) > 15) return Infinity;
+  if (Math.hypot(cx, cy) > 6) return Infinity;
   return ttc;
 }
 
-function processAlerts(world) {
+function processAlerts(world, { brake = true } = {}) {
   const byId = new Map(world.vehicles.map((v) => [v.id, v]));
   for (const [rid, msgs] of Object.entries(world.v2xInbox)) {
     const v = byId.get(Number(rid));
     if (!v || !v.equipped) continue;
     let best = null;
     for (const msg of msgs) {
-      if (msg.type !== 'BSM') continue;
-      const ttc = ttcAgainstBsm(world, v, msg.payload);
-      if (ttc !== Infinity && (!best || ttc < best.ttc)) {
-        best = { ttc, until: world.time + V2X.alertDuration };
+      if (msg.type === 'BSM') {
+        if (!brake) continue;
+        const ttc = ttcAgainstBsm(world, v, msg.payload);
+        if (ttc !== Infinity && (!best || ttc < best.ttc)) {
+          // Preserve `since` across refreshes: braking requires the warning
+          // to persist, filtering constant-velocity TTC flicker.
+          const since =
+            v.v2xAlert && v.v2xAlert.until > world.time ? v.v2xAlert.since : world.time;
+          best = { ttc, until: world.time + V2X.alertDuration, since };
+        }
+      } else if (msg.type === 'SPaT') {
+        // M3-05: keep the freshest SPaT for the speed advisory in vehicle.js.
+        if (!v.spatMsg || msg.time > v.spatMsg.time) v.spatMsg = msg;
       }
     }
     if (best) v.v2xAlert = best;
@@ -61,7 +83,7 @@ function processAlerts(world) {
  * Engine system factory. `channel` comes from createChannel(); beacon and
  * SPaT rates come from V2X config. `spa` can be disabled independently.
  */
-export function createV2xSystem(channel, { bsm = true, spa = true } = {}) {
+export function createV2xSystem(channel, { bsm = true, spa = true, alerts = true } = {}) {
   let bsmT = 0;
   let spaT = 0;
   return (world, dt = DT) => {
@@ -86,7 +108,7 @@ export function createV2xSystem(channel, { bsm = true, spa = true } = {}) {
       broadcast(world, channel, msg, { x: 0, y: 0 }); // infrastructure at center
     }
 
-    processAlerts(world);
+    processAlerts(world, { brake: alerts });
     world.v2xInbox = {};
   };
 }

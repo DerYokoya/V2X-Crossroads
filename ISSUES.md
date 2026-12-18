@@ -108,19 +108,19 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: equipped vehicles broadcast at 10 Hz; receivers compute TTC and brake; hidden-vehicle scenario shows fewer conflicts than baseline.
 
-**M3-05. V2I speed advisory (SPaT)** `Essential`
+🟢 **M3-05. V2I speed advisory (SPaT)** `Essential`
 
 - AC: vehicles use phase and countdown to adjust approach speed; fewer full stops in scenario test.
 
-**M3-06. Adaptive signal using V2I demand** `High`
+🟢 **M3-06. Adaptive signal using V2I demand** `High`
 
 - AC: signal extends or skips phases based on reported approaching vehicles; no safety violations from the adaptive logic.
 
-**M3-07. Policy swap interface** `Essential`
+🟢 **M3-07. Policy swap interface** `Essential`
 
 - AC: baseline and V2X policies are interchangeable via config; same engine code path.
 
-**M3-08. Network stats collection** `Essential`
+🟢 **M3-08. Network stats collection** `Essential`
 
 - AC: messages sent, delivered, dropped, and mean latency recorded per run.
 

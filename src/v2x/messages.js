@@ -33,6 +33,7 @@ export function createBSM(world, v) {
       type: v.type,
       approach: v.approach,
       movementType: v.movementType,
+      movementId: v.movementId,
     },
   };
 }
@@ -45,9 +46,12 @@ export function createSPaT(world) {
   const sig = world.signal;
   const state = sig?.getState?.() ?? null;
   const signals = {};
+  const timing = {};
   if (sig) {
     for (const id of Object.keys(world.network.approaches)) {
       signals[id] = sig.signalFor(id);
+      // M3-05: per-approach green forecast so equipped vehicles can plan speed.
+      timing[id] = sig.timingFor ? sig.timingFor(id) : { greenIn: 0, greenLength: 0 };
     }
   }
   return {
@@ -61,6 +65,7 @@ export function createSPaT(world) {
       stageRemaining: state?.stageRemaining ?? 0,
       cycleTime: state?.cycleTime ?? 0,
       signals,
+      timing,
     },
   };
 }
