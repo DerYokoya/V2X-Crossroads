@@ -78,7 +78,7 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: metrics computed per run after warm-up; match hand-calculated values on a small test scenario.
 
-**M2-05. Fuel and CO2 proxy** `High`
+**🟢 M2-05. Fuel and CO2 proxy** `High`
 
 - AC: proxy from idle time and stop-start counts; formula documented and labeled as a proxy.
 
@@ -144,7 +144,7 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 ### Milestone 5: Experiments (Dec 25)
 
-**M5-01. Batch runner** `Essential`
+**🟢 M5-01. Batch runner** `Essential`
 
 - AC: `node batch/runExperiments.js` runs N seeds for a config grid, in parallel worker threads, and writes JSON and CSV.
 
