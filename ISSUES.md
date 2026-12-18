@@ -44,7 +44,7 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: IDM-based acceleration; vehicles follow lane paths, keep safe gaps, and queue behind a stopped leader without overlapping.
 
-**M1-07. Traffic signal controller** `Essential`
+**🟢 M1-07. Traffic signal controller** `Essential`
 
 - AC: fixed-time plan with green, yellow, and all-red; no conflicting greens; phase state queryable; plan configurable.
 
