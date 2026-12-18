@@ -6,11 +6,11 @@ Project: V2X Crossroads. Work in milestone order. Do not start M2 until the M1 c
 
 By end of Dec 19 all of these must be true:
 
-- [ ] Four-way intersection rendered
-- [ ] Cars spawn and follow lanes
-- [ ] Functional traffic lights
-- [ ] Fixed simulation timestep
-- [ ] Reproducible traffic from a seed
+- [x] Four-way intersection rendered
+- [x] Cars spawn and follow lanes
+- [x] Functional traffic lights
+- [x] Fixed simulation timestep
+- [x] Reproducible traffic from a seed
 
 ## Issue list
 
@@ -36,11 +36,11 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: four approaches with defined lanes, stop lines, and movement paths (straight, left, right) through the junction; lane data exposed as plain objects.
 
-**M1-05. Vehicle spawning from demand** `Essential`
+**🟢 M1-05. Vehicle spawning from demand** `Essential`
 
 - AC: Poisson arrivals per approach at configurable rate from the demand stream; vehicle types and sizes assigned; no spawn overlap.
 
-**M1-06. Car-following and lane following** `Essential`
+**🟢 M1-06. Car-following and lane following** `Essential`
 
 - AC: IDM-based acceleration; vehicles follow lane paths, keep safe gaps, and queue behind a stopped leader without overlapping.
 
@@ -48,15 +48,15 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: fixed-time plan with green, yellow, and all-red; no conflicting greens; phase state queryable; plan configurable.
 
-**M1-08. Vehicles obey signals and conflict zones** `Essential`
+**🟢 M1-08. Vehicles obey signals and conflict zones** `Essential`
 
 - AC: vehicles stop at red, clear on green, handle yellow; no collisions in a 1-hour simulated run at medium demand with baseline drivers.
 
-**M1-09. Minimal Three.js renderer** `Essential`
+**🟢 M1-09. Minimal Three.js renderer** `Essential`
 
 - AC: top-down camera; boxes for cars via `InstancedMesh`; signal lights shown; renderer only reads world state.
 
-**M1-10. Determinism test** `Essential`
+**🟢 M1-10. Determinism test** `Essential`
 
 - AC: two runs with the same seed produce identical world-state hashes at ticks 100, 1000, and 10000; test runs in CI.
 
