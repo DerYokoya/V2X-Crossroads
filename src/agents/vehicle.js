@@ -422,7 +422,12 @@ function stepVehicle(world, v, byPath, occupied, reserved, occupants, dt) {
     // that survived the channel, so loss/staleness falls back to normal
     // car-following — safe on message loss.
     const leaderBsm = seen.leadId != null ? v.peerBsm?.get(seen.leadId) : undefined;
-    const platoon = v.equipped && leaderBsm !== undefined && world.time - leaderBsm < 0.3;
+    // world.platoon === false disables platooning for ablation/tests (M5).
+    const platoon =
+      world.platoon !== false &&
+      v.equipped &&
+      leaderBsm !== undefined &&
+      world.time - leaderBsm < 0.3;
     const headway = platoon ? IDM.headway * 0.5 : IDM.headway;
     const minGap = platoon ? IDM.minGap * 0.5 : IDM.minGap;
     const sStar =
