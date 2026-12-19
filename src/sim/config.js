@@ -32,6 +32,23 @@ export const SIGNAL = Object.freeze({
   violationRunDistance: 25, // m before the stop line where a red-runner commits
 });
 
+// Pedestrians (M4-02): crosswalk crossings on each approach.
+export const PEDESTRIAN = Object.freeze({
+  ratePerApproachPerHour: 30, // ~120/h across four crosswalks
+  speed: 1.4, // m/s walking speed
+  crosswalkOffset: 8, // m before the stop line where the crosswalk sits
+  psmInterval: 0.5, // s between PSM broadcasts = 2 Hz
+  yieldDistance: 12, // m ahead of the crosswalk where vehicles must be able to stop
+});
+
+// Emergency vehicles (M4-01): rare priority spawns per approach.
+export const EMERGENCY = Object.freeze({
+  ratePerApproachPerHour: 3, // ~12/h across the junction
+  preemptMinGreen: 4, // s of green a phase keeps before preemption
+  preemptRange: 150, // m; emergency reports inside this range trigger preemption
+  yieldTtc: 1.2, // s; equipped vehicles brake earlier for emergency BSMs
+});
+
 // V2X (M3): penetration, beaconing, channel, and warning thresholds.
 export const V2X = Object.freeze({
   penetrationRate: 0.5, // fraction of vehicles equipped at spawn

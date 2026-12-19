@@ -22,6 +22,8 @@ export function createWorld(seed, networkConfig = {}) {
     vehicles: [],
     vehicleSeq: 0,
     completed: [], // vehicles that finished their route, kept for flow metrics (M2-04)
+    pedestrians: [], // crosswalk agents (M4-02)
+    pedSeq: 0,
     // V2X (M3): per-tick inbox of delivered messages and cumulative stats.
     v2xInbox: {}, // receiverVehicleId -> [message]
     v2xStats: {
