@@ -277,6 +277,7 @@ export function samplePath(path, s) {
 export const ZONE = Object.freeze({
   TAIL_LENGTH: 8, // m of inbound lane treated as junction-adjacent queue
   HEAD_LENGTH: 15, // m of outbound lane treated as junction exit area
+  FEEDER_TAIL: 10, // m of feeder movement path included in head zones
   // Required centerline clearance. Straight zones only need room for vehicle
   // widths; any pair involving a turning path needs extra room because a
   // turning vehicle's body sweeps well beyond its centerline (off-tracking).
@@ -319,7 +320,27 @@ export function computeMovementConflicts(network) {
         approach: lane.approach,
       });
     } else {
-      addZone(`head:${id}`, 'head', lane, 0, Math.min(ZONE.HEAD_LENGTH, lane.length), { laneId: id });
+      // Head zones also cover the tail ends of feeder movement paths: a
+      // vehicle that just transitioned onto this lane still has its body in
+      // the junction corner, and long vehicles reach ~9 m back. Without
+      // these points a movement can enter while a truck's rear is still
+      // clipping the corner (observed collision, junction.test seed 42).
+      const headPts = zoneSamples(lane, 0, Math.min(ZONE.HEAD_LENGTH, lane.length));
+      const turn =
+        headPts.length > 1 &&
+        Math.abs(
+          Math.atan2(
+            Math.sin(headPts[headPts.length - 1].heading - headPts[0].heading),
+            Math.cos(headPts[headPts.length - 1].heading - headPts[0].heading),
+          ),
+        ) > ZONE.TURN_HEADING_CHANGE;
+      for (const m of Object.values(network.movements)) {
+        if (m.toLane !== id) continue;
+        for (const p of zoneSamples(m, Math.max(0, m.length - ZONE.FEEDER_TAIL), m.length)) {
+          headPts.push(p);
+        }
+      }
+      zones.push({ id: `head:${id}`, kind: 'head', pts: headPts, turn, laneId: id });
     }
   }
 
