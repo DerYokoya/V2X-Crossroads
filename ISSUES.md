@@ -138,7 +138,7 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: equipped vehicles form platoons with reduced gaps; throughput effect measured; safe fallback on message loss.
 
-**M4-04. Scope checkpoint** `Essential`
+**🟢 M4-04. Scope checkpoint** `Essential` _(README.md: kept pedestrians + platooning, cyclists descoped)_
 
 - AC: decide at end of Dec 24 which stretch items are cut. Document in README.
 
