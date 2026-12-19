@@ -92,35 +92,35 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 ### Milestone 3: V2X core (Dec 22-23)
 
-🟢 **M3-01. Message types: BSM, SPaT** `Essential`
+**🟢 M3-01. Message types: BSM, SPaT** `Essential`
 
 - AC: typed message objects with sender, timestamp, and payload fields; serialized size tracked.
 
-🟢 **M3-02. Channel model** `Essential`
+**🟢 M3-02. Channel model** `Essential`
 
 - AC: configurable latency, jitter, packet loss, range, and radio occlusion; delivery uses the network stream; unit tests for loss rate and latency distribution.
 
-🟢 **M3-03. Penetration rate and equipped flag** `Essential`
+**🟢 M3-03. Penetration rate and equipped flag** `Essential`
 
 - AC: each vehicle is equipped or not at spawn, independent of the demand stream’s other draws; 0% V2X arm output equals baseline exactly (test).
 
-🟢 **M3-04. V2V collision warning and auto-brake** `Essential`
+**🟢 M3-04. V2V collision warning and auto-brake** `Essential`
 
 - AC: equipped vehicles broadcast at 10 Hz; receivers compute TTC and brake; hidden-vehicle scenario shows fewer conflicts than baseline.
 
-🟢 **M3-05. V2I speed advisory (SPaT)** `Essential`
+**🟢 M3-05. V2I speed advisory (SPaT)** `Essential`
 
 - AC: vehicles use phase and countdown to adjust approach speed; fewer full stops in scenario test.
 
-🟢 **M3-06. Adaptive signal using V2I demand** `High`
+**🟢 M3-06. Adaptive signal using V2I demand** `High`
 
 - AC: signal extends or skips phases based on reported approaching vehicles; no safety violations from the adaptive logic.
 
-🟢 **M3-07. Policy swap interface** `Essential`
+**🟢 M3-07. Policy swap interface** `Essential`
 
 - AC: baseline and V2X policies are interchangeable via config; same engine code path.
 
-🟢 **M3-08. Network stats collection** `Essential`
+**🟢 M3-08. Network stats collection** `Essential`
 
 - AC: messages sent, delivered, dropped, and mean latency recorded per run.
 
