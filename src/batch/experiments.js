@@ -1,15 +1,73 @@
-// Experiment grid definitions (M5-01 machinery).
+// Experiment grid definitions (M5-01 machinery, M5-03/M5-04 grids).
 //
-// Each experiment is a set of configs crossed with N seeds. The real
-// experiments E1-E6 (adoption sweep, network/demand/occlusion sweeps,
-// emergency priority) are defined in M5-03/M5-04 once the V2X policy and
-// metrics exist. `engine-smoke` stays as a permanent cheap sanity check.
+// Each experiment is a set of configs crossed with N seeds. Configs are
+// passed verbatim to runSimulation() in harness.js — see its header for the
+// full field list. Paired comparisons come for free: every config runs the
+// same seed list, so seed i of arm A pairs with seed i of arm B (M5-02).
+//
+// `seeds` is the default count; --seeds=N overrides for headline runs
+// (M5-03 wants >= 30, 100 for the headline number).
+
+const BASE = { ticks: 36000, demand: 200 }; // 30 sim-min, free-flow-ish demand
 
 export const EXPERIMENTS = [
   {
     id: 'engine-smoke',
-    description: 'Headless engine + signal sanity run (no vehicle metrics yet).',
-    seeds: 8,
-    configs: [{ ticks: 2000 }, { ticks: 4000 }],
+    description: 'Cheap sanity run of the full harness (small grid).',
+    seeds: 4,
+    configs: [
+      { ...BASE, ticks: 4000, policy: 'baseline' },
+      { ...BASE, ticks: 4000, policy: 'v2x', penetrationRate: 1.0 },
+    ],
+  },
+  {
+    id: 'e1-baseline-vs-v2x',
+    description: 'E1: fixed-time baseline vs full-penetration V2X (and adaptive signal).',
+    seeds: 30,
+    configs: [
+      { ...BASE, policy: 'baseline' },
+      { ...BASE, policy: 'v2x', penetrationRate: 1.0 },
+      { ...BASE, policy: 'v2x-adaptive', penetrationRate: 1.0 },
+    ],
+  },
+  {
+    id: 'e2-adoption-sweep',
+    description: 'E2: benefit vs V2X penetration rate (fixed-time signal).',
+    seeds: 30,
+    configs: [0, 0.25, 0.5, 0.75, 1.0].map((penetrationRate) => ({
+      ...BASE,
+      policy: 'v2x',
+      penetrationRate,
+    })),
+  },
+  {
+    id: 'e3-network-sweep',
+    description: 'E3: V2X benefit under degraded channels (latency, loss, range).',
+    seeds: 30,
+    configs: [
+      { ...BASE, policy: 'v2x', penetrationRate: 1.0, channel: { latency: 0, jitter: 0, lossRate: 0 } },
+      { ...BASE, policy: 'v2x', penetrationRate: 1.0 }, // default channel
+      { ...BASE, policy: 'v2x', penetrationRate: 1.0, channel: { lossRate: 0.3 } },
+      { ...BASE, policy: 'v2x', penetrationRate: 1.0, channel: { latency: 0.5, jitter: 0.2 } },
+      { ...BASE, policy: 'v2x', penetrationRate: 1.0, channel: { range: 80 } },
+    ],
+  },
+  {
+    id: 'e4-demand-sweep',
+    description: 'E4: baseline vs V2X across demand levels (free flow to oversaturation).',
+    seeds: 30,
+    configs: [100, 200, 400, 800].flatMap((demand) => [
+      { ticks: 36000, demand, policy: 'baseline' },
+      { ticks: 36000, demand, policy: 'v2x', penetrationRate: 1.0 },
+    ]),
+  },
+  {
+    id: 'e5-occlusion-sweep',
+    description: 'E5: V2X benefit with radio occlusion on vs off (hidden-vehicle story).',
+    seeds: 30,
+    configs: [0, 1.0].flatMap((penetrationRate) => [
+      { ...BASE, policy: 'v2x', penetrationRate, channel: { occlusion: true } },
+      { ...BASE, policy: 'v2x', penetrationRate, channel: { occlusion: false } },
+    ]),
   },
 ];

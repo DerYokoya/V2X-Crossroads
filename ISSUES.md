@@ -148,7 +148,7 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: `node batch/runExperiments.js` runs N seeds for a config grid, in parallel worker threads, and writes JSON and CSV.
 
-**M5-02. Aggregation and confidence intervals** `Essential`
+**🟢 M5-02. Aggregation and confidence intervals** `Essential`
 
 - AC: mean and 95% CI per metric per condition; paired comparison since both arms share seeds.
 
