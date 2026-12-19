@@ -11,7 +11,7 @@
 // Headless: all randomness flows through world.streams.network via channel.
 
 import { DT, V2X, EMERGENCY, PEDESTRIAN } from '../sim/config.js';
-import { vehiclePose } from '../agents/vehicle.js';
+import { vehiclePoseCached } from '../agents/vehicle.js';
 import { createBSM, createSPaT, createPRM, createPSM, messageSize } from './messages.js';
 import { broadcast, deliverDue } from './channel.js';
 
@@ -30,7 +30,7 @@ export function ttcAgainstBsm(world, v, payload) {
   } else if (payload.approach === v.approach && payload.movementType === v.movementType) {
     return Infinity;
   }
-  const p = vehiclePose(world.network, v);
+  const p = vehiclePoseCached(world, v);
   const rvx = v.v * Math.cos(p.heading);
   const rvy = v.v * Math.sin(p.heading);
   const svx = payload.speed * Math.cos(payload.heading);

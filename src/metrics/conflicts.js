@@ -12,7 +12,7 @@
 //
 // Headless: pure geometry over world state.
 
-import { vehiclePose } from '../agents/vehicle.js';
+import { vehiclePose, vehiclePoseCached } from '../agents/vehicle.js';
 
 export const CONFLICT_THRESHOLDS = Object.freeze({
   ttcSeconds: 1.5,
@@ -86,19 +86,29 @@ export function vehiclesCollide(network, a, b) {
 export function detectCollisions(world) {
   const events = [];
   const n = world.vehicles.length;
+  // Pose each vehicle once (tick-cached) and reject distant pairs cheaply:
+  // two vehicles can only overlap when their center distance is below
+  // max(len)/2+len/2... conservative bound max(la,lb) + (wa+wb)/2 covers both
+  // the same-path arc check and oriented-box overlap in all orientations.
+  const vs = world.vehicles.map((v) => {
+    const p = vehiclePoseCached(world, v);
+    return { v, x: p.x, y: p.y };
+  });
   for (let i = 0; i < n; i++) {
     for (let j = i + 1; j < n; j++) {
-      const a = world.vehicles[i];
-      const b = world.vehicles[j];
-      if (vehiclesCollide(world.network, a, b)) {
-        const pa = vehiclePose(world.network, a);
-        const pb = vehiclePose(world.network, b);
+      const a = vs[i];
+      const b = vs[j];
+      const reach = Math.max(a.v.length, b.v.length) + (a.v.width + b.v.width) / 2 + 0.05;
+      const dx = a.x - b.x;
+      const dy = a.y - b.y;
+      if (dx * dx + dy * dy > reach * reach) continue;
+      if (vehiclesCollide(world.network, a.v, b.v)) {
         events.push({
           type: 'collision',
           time: world.time,
-          x: (pa.x + pb.x) / 2,
-          y: (pa.y + pb.y) / 2,
-          vehicles: [a.id, b.id],
+          x: (a.x + b.x) / 2,
+          y: (a.y + b.y) / 2,
+          vehicles: [a.v.id, b.v.id],
         });
       }
     }
@@ -116,7 +126,7 @@ export function detectCollisions(world) {
 export function ttcNearMisses(world, { ttcSeconds = CONFLICT_THRESHOLDS.ttcSeconds, ttcMinDistance = CONFLICT_THRESHOLDS.ttcMinDistance } = {}) {
   const events = [];
   const vs = world.vehicles.map((v) => {
-    const p = vehiclePose(world.network, v);
+    const p = vehiclePoseCached(world, v);
     return { v, x: p.x, y: p.y, vx: v.v * Math.cos(p.heading), vy: v.v * Math.sin(p.heading) };
   });
   for (let i = 0; i < vs.length; i++) {
@@ -164,7 +174,7 @@ export function zoneTrackerSystem(world) {
   for (const v of world.vehicles) {
     const pid = v.route[v.seg];
     if (network.movements[pid]) {
-      const p = vehiclePose(network, v);
+      const p = vehiclePoseCached(world, v);
       current.set(v.id, { zone: pid, x: p.x, y: p.y });
     }
   }
@@ -173,7 +183,7 @@ export function zoneTrackerSystem(world) {
     const now = current.get(vid);
     if (!now || now.zone !== open.zone) {
       const v = world.vehicles.find((x) => x.id === vid);
-      const p = v ? vehiclePose(network, v) : { x: open.x, y: open.y };
+      const p = v ? vehiclePoseCached(world, v) : { x: open.x, y: open.y };
       const rec = {
         vid,
         zone: open.zone,

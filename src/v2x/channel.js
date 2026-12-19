@@ -12,7 +12,7 @@
 // Headless: no DOM, no wall-clock, no Math.random.
 
 import { canSee } from '../sim/occlusion.js';
-import { vehiclePose } from '../agents/vehicle.js';
+import { vehiclePoseCached } from '../agents/vehicle.js';
 
 export const DEFAULT_CHANNEL = Object.freeze({
   latency: 0.1, // s, base one-way delay
@@ -26,11 +26,8 @@ export function createChannel(overrides = {}) {
 }
 
 function posOf(world, agent) {
-  if (agent && agent.route) {
-    const p = vehiclePose(world.network, agent);
-    return { x: p.x, y: p.y };
-  }
-  return { x: agent.x ?? 0, y: agent.y ?? 0 };
+  if (agent && agent.route) return vehiclePoseCached(world, agent);
+  return agent;
 }
 
 /**
@@ -53,8 +50,9 @@ export function broadcast(world, channel, msg, fromAgent) {
     const to = posOf(world, v);
     const d = Math.hypot(to.x - from.x, to.y - from.y);
     if (d > channel.range) continue;
-    // Radio occlusion: same blockers as vision for this model.
-    if (!canSee(world, fromAgent, v)) continue;
+    // Radio occlusion: same blockers as vision for this model. The
+    // `occlusion` channel flag disables it for the E5 ablation sweep.
+    if (channel.occlusion !== false && !canSee(world, fromAgent, v)) continue;
     stats.receptions += 1;
     if (world.streams.network.chance(channel.lossRate)) {
       stats.dropped += 1;
