@@ -22,6 +22,7 @@ function makeSim(seed, { penetrationRate, demand, withV2x = true, extraSystems =
     signalSystem(signal),
     createSpawnSystem({
       penetrationRate: penetrationRate ?? V2X.penetrationRate,
+      emergencyRatePerApproachPerHour: 0, // M4 feature; tested in policy/emergency.test.js
       ...(demand ? { ratePerApproachPerHour: demand } : {}),
     }),
     withV2x ? createV2xSystem(channel) : null,
@@ -271,7 +272,7 @@ describe('M3-04 V2V collision warning', () => {
       const { engine } = makeSim(77, { penetrationRate: pen, demand: 500 });
       let collisions = 0;
       let occludedMisses = 0;
-      for (let i = 0; i < 7200; i++) { // 6 sim-minutes
+      for (let i = 0; i < 14400; i++) { // 12 sim-minutes; 6 min is too noisy
         engine.step();
         if (engine.world.tick % 20 === 0) {
           collisions += detectCollisions(engine.world).length;

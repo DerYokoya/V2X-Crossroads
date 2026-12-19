@@ -8,14 +8,18 @@
 //
 // Headless: no DOM, no Three.js, no wall-clock, no Math.random.
 
-import { DT, IDM, SIGNAL, V2X } from '../sim/config.js';
+import { DT, EMERGENCY, IDM, PEDESTRIAN, SIGNAL, V2X } from '../sim/config.js';
 import { getRoute, samplePath, ZONE } from '../sim/network.js';
+import { crosswalkPath, inCrosswalk } from './pedestrian.js';
 
 // Vehicle types. v0/aMax/b are the IDM parameters per type.
 export const VEHICLE_TYPES = Object.freeze({
   car: Object.freeze({ length: 4.5, width: 1.8, v0: 12, aMax: 2.0, b: 2.5, share: 0.75 }),
   van: Object.freeze({ length: 5.5, width: 2.0, v0: 11, aMax: 1.8, b: 2.5, share: 0.15 }),
   truck: Object.freeze({ length: 9.0, width: 2.5, v0: 10, aMax: 1.2, b: 3.0, share: 0.1 }),
+  // Emergency (M4-01): faster and longer; only spawned by the emergency
+  // channel, never by the regular demand mix (share 0).
+  emergency: Object.freeze({ length: 8.0, width: 2.4, v0: 15, aMax: 2.2, b: 3.0, share: 0 }),
 });
 
 export function pathOf(network, pathId) {
@@ -42,6 +46,7 @@ export function createVehicle({
   reactionTime = 1.0,
   signalViolation = null,
   equipped = false,
+  emergency = false,
 }) {
   const t = VEHICLE_TYPES[type] ?? VEHICLE_TYPES.car;
   return {
@@ -70,8 +75,11 @@ export function createVehicle({
     signalViolation, // 'red' | 'yellow' | null (M2-06)
     signalViolations: 0, // count of illegal crossings, for flow metrics
     equipped, // V2X radio fitted (M3-03)
-    v2xAlert: null, // active collision warning {ttc, until} (M3-04)
+    emergency, // priority vehicle (M4-01); always equipped
+    v2xAlert: null, // active collision warning {ttc, until, emergency?}
     spatMsg: null, // freshest SPaT message for the speed advisory (M3-05)
+    psmPeds: null, // latest PSM per pedestrian id for crosswalk yield (M4-02)
+    peerBsm: null, // delivered BSM times per sender, for platooning (M4-03)
     obs: [], // ring of recent observations {t, gap, leadV, hold}
     // Filled in by later issues: equipped flag (M3-03), driver params (M2-01).
   };
@@ -252,6 +260,24 @@ export function vehicleSystem(world, dt = DT) {
   }
 }
 
+// M4-02: does a fresh PSM put a pedestrian at or near this vehicle's
+// approach crosswalk, with the vehicle still short of the crossing point?
+// Detection radius covers braking distance so the vehicle can stop in time;
+// the hold releases once the vehicle is past the crosswalk far edge.
+function pedInCrosswalk(world, v, path) {
+  if (!v.equipped || !v.psmPeds) return false;
+  if (v.s >= path.length - PEDESTRIAN.crosswalkOffset + 2) return false;
+  const cw = crosswalkPath(world.network, v.approach);
+  for (const p of v.psmPeds.values()) {
+    if (world.time - p.t > 1.5) continue;
+    const d = Math.hypot(p.x - cw.center.x, p.y - cw.center.y);
+    if (d < PEDESTRIAN.yieldDistance + 20 || inCrosswalk(world.network, v.approach, p.x, p.y)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function stepVehicle(world, v, byPath, occupied, reserved, occupants, dt) {
   const { network } = world;
   let pathId = v.route[v.seg];
@@ -315,28 +341,30 @@ function stepVehicle(world, v, byPath, occupied, reserved, occupants, dt) {
   // reactionTime (M2-01).
   let physGap = Infinity;
   let physLeadV = 0;
-  const consider = (g, lv) => {
+  let physLeadId = null;
+  const consider = (g, lv, id = null) => {
     if (g < physGap) {
       physGap = g;
       physLeadV = lv;
+      physLeadId = id;
     }
   };
   for (const o of byPath.get(pathId) ?? []) {
-    if (o !== v && o.s > v.s) consider(o.s - o.length - v.s, o.v);
+    if (o !== v && o.s > v.s) consider(o.s - o.length - v.s, o.v, o.id);
   }
   // Vehicles on sibling movement paths from the same inbound lane are still
   // ahead of us in the same corridor until the paths diverge.
   if (onInbound) {
     for (const mid of Object.values(lane.movementIds)) {
       for (const o of byPath.get(mid) ?? []) {
-        consider(path.length - v.s + o.s - o.length, o.v);
+        consider(path.length - v.s + o.s - o.length, o.v, o.id);
       }
     }
   }
   let distToNextPath = path.length - v.s;
   for (let k = v.seg + 1; k < v.route.length; k++) {
     for (const o of byPath.get(v.route[k]) ?? []) {
-      consider(distToNextPath + o.s - o.length, o.v);
+      consider(distToNextPath + o.s - o.length, o.v, o.id);
     }
     if (k + 1 < v.route.length) distToNextPath += pathOf(network, v.route[k]).length;
   }
@@ -344,19 +372,32 @@ function stepVehicle(world, v, byPath, occupied, reserved, occupants, dt) {
   // Decision inputs for THIS tick (what the driver would see instantly).
   // advisoryGo (M3-05) suppresses the signal hold while the vehicle is
   // committed to arriving after green; zone holds always apply.
-  const holdNow = onInbound && ((signalBlocks && !advisoryGo) || !zoneFree);
+  // pedHold (M4-02) is a separate constraint: stop before the crosswalk
+  // while a PSM-reported pedestrian is inside it.
+  const lineHold = onInbound && ((signalBlocks && !advisoryGo) || !zoneFree);
+  const pedHoldNow = onInbound && pedInCrosswalk(world, v, path);
   let decGap = physGap;
   let decLeadV = physLeadV;
-  if (holdNow) {
+  let decLeadId = physLeadId;
+  if (lineHold) {
     const stopGap = path.length - SIGNAL.stopMargin - v.s;
     if (stopGap < decGap) {
       decGap = stopGap;
       decLeadV = 0;
+      decLeadId = null;
+    }
+  }
+  if (pedHoldNow) {
+    const pedGap = path.length - PEDESTRIAN.crosswalkOffset - 1.0 - v.s;
+    if (pedGap < decGap) {
+      decGap = pedGap;
+      decLeadV = 0;
+      decLeadId = null;
     }
   }
 
   // Record the observation and fetch the one from reactionTime ago.
-  v.obs.push({ t: world.time, gap: decGap, leadV: decLeadV, hold: holdNow });
+  v.obs.push({ t: world.time, gap: decGap, leadV: decLeadV, leadId: decLeadId, hold: lineHold, pedHold: pedHoldNow });
   const obsCutoff = world.time - 3; // covers max reactionTime (2 s) + margin
   while (v.obs.length > 1 && v.obs[0].t < obsCutoff) v.obs.shift();
   const target = world.time - v.reactionTime;
@@ -376,22 +417,34 @@ function stepVehicle(world, v, byPath, occupied, reserved, occupants, dt) {
     a = v.aMax * (1 - Math.pow(v.v / v.v0, IDM.delta));
   } else {
     const dv = v.v - leadV;
+    // Platooning (M4-03): an equipped follower with a fresh DELIVERED BSM
+    // from its leader halves the desired gap. peerBsm only contains messages
+    // that survived the channel, so loss/staleness falls back to normal
+    // car-following — safe on message loss.
+    const leaderBsm = seen.leadId != null ? v.peerBsm?.get(seen.leadId) : undefined;
+    const platoon = v.equipped && leaderBsm !== undefined && world.time - leaderBsm < 0.3;
+    const headway = platoon ? IDM.headway * 0.5 : IDM.headway;
+    const minGap = platoon ? IDM.minGap * 0.5 : IDM.minGap;
     const sStar =
-      IDM.minGap + Math.max(0, v.v * IDM.headway + (v.v * dv) / (2 * Math.sqrt(v.aMax * v.b)));
+      minGap + Math.max(0, v.v * headway + (v.v * dv) / (2 * Math.sqrt(v.aMax * v.b)));
     a = v.aMax * (1 - Math.pow(v.v / v.v0, IDM.delta) - (sStar * sStar) / (gap * gap));
     if (gap < 0.5) a = Math.min(a, -v.b);
   }
   a = Math.min(v.aMax, Math.max(-v.b, a));
   // V2X collision warning (M3-04): brake only on a persistent imminent
-  // collision (TTC < 0.8 s held for 0.3 s). Constant-velocity TTC is
+  // collision (TTC < 0.6 s held for 0.4 s). Constant-velocity TTC is
   // pessimistic in stop-and-go junction traffic, so routine warnings are
   // advisory-only — braking on every alert gridlocks discharge.
-  if (
-    v.v2xAlert &&
-    v.v2xAlert.until > world.time &&
-    v.v2xAlert.ttc < 0.6 &&
-    world.time - v.v2xAlert.since > 0.4
-  ) {
+  // Emergency alerts (M4-01) yield earlier: TTC < 1.2 s held for 0.2 s.
+  const alertActive =
+    !v.emergency && v.v2xAlert && v.v2xAlert.until > world.time; // priority vehicles don't yield-brake (M4-01)
+  const alertAge = alertActive ? world.time - v.v2xAlert.since : 0;
+  const shouldBrake =
+    alertActive &&
+    (v.v2xAlert.emergency
+      ? v.v2xAlert.ttc < EMERGENCY.yieldTtc && alertAge > 0.2
+      : v.v2xAlert.ttc < 0.6 && alertAge > 0.4);
+  if (shouldBrake) {
     a = Math.min(a, -V2X.brakeDecel);
   }
   v.a = a;
@@ -403,9 +456,15 @@ function stepVehicle(world, v, byPath, occupied, reserved, occupants, dt) {
   if (v.v * dt > maxTravel) v.v = maxTravel / dt;
   v.s += v.v * dt;
 
-  // Never cross the stop line while the DELAYED view says hold.
+  // Never cross the stop line while the DELAYED view says hold, and never
+  // enter the crosswalk while the delayed view says a pedestrian is in it.
   if (seen.hold && v.s > path.length - SIGNAL.stopMargin) {
     v.s = path.length - SIGNAL.stopMargin;
+    v.v = 0;
+  }
+  const cwStop = path.length - PEDESTRIAN.crosswalkOffset - 1.0;
+  if (seen.pedHold && v.s > cwStop) {
+    v.s = cwStop;
     v.v = 0;
   }
 

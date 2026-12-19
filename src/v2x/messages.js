@@ -9,7 +9,7 @@
 
 import { vehiclePose } from '../agents/vehicle.js';
 
-export const MESSAGE_TYPES = Object.freeze(['BSM', 'SPaT']);
+export const MESSAGE_TYPES = Object.freeze(['BSM', 'SPaT', 'PRM', 'PSM']);
 
 /**
  * Basic Safety Message from a vehicle: position, motion, and body size.
@@ -34,6 +34,7 @@ export function createBSM(world, v) {
       approach: v.approach,
       movementType: v.movementType,
       movementId: v.movementId,
+      emergency: !!v.emergency,
     },
   };
 }
@@ -66,6 +67,50 @@ export function createSPaT(world) {
       cycleTime: state?.cycleTime ?? 0,
       signals,
       timing,
+    },
+  };
+}
+
+/**
+ * Priority Request Message (M4-01): an emergency vehicle's request for
+ * signal preemption and right-of-way. Carries the same motion fields as a
+ * BSM plus the intended movement, so infrastructure and peers can predict
+ * its path through the junction.
+ */
+export function createPRM(world, v) {
+  const p = vehiclePose(world.network, v);
+  return {
+    type: 'PRM',
+    sender: v.id,
+    time: world.time,
+    seq: (v.prmSeq = (v.prmSeq ?? -1) + 1),
+    payload: {
+      x: p.x,
+      y: p.y,
+      heading: p.heading,
+      speed: v.v,
+      approach: v.approach,
+      movementId: v.movementId,
+      movementType: v.movementType,
+    },
+  };
+}
+
+/**
+ * Pedestrian Safety Message (M4-02): position and speed of a pedestrian
+ * inside or approaching a crosswalk. Broadcast at PEDESTRIAN.psmInterval.
+ */
+export function createPSM(world, ped) {
+  return {
+    type: 'PSM',
+    sender: ped.id,
+    time: world.time,
+    seq: (ped.psmSeq = (ped.psmSeq ?? -1) + 1),
+    payload: {
+      x: ped.x,
+      y: ped.y,
+      speed: ped.speed,
+      approach: ped.approach,
     },
   };
 }
