@@ -54,9 +54,13 @@ export const EXPERIMENTS = [
   },
   {
     id: 'e4-demand-sweep',
-    description: 'E4: baseline vs V2X across demand levels (free flow to oversaturation).',
+    description:
+      'E4: baseline vs V2X across demand levels. The baseline junction saturates near ' +
+      '195 veh/h/approach (docs/baseline.md), so 250 is already oversaturated; ' +
+      'higher demands are excluded because queues grow without bound and the ' +
+      'O(n^2) V2X broadcast makes a run take minutes.',
     seeds: 30,
-    configs: [100, 200, 400, 800].flatMap((demand) => [
+    configs: [50, 100, 150, 200, 250].flatMap((demand) => [
       { ticks: 36000, demand, policy: 'baseline' },
       { ticks: 36000, demand, policy: 'v2x', penetrationRate: 1.0 },
     ]),
@@ -69,5 +73,20 @@ export const EXPERIMENTS = [
       { ...BASE, policy: 'v2x', penetrationRate, channel: { occlusion: true } },
       { ...BASE, policy: 'v2x', penetrationRate, channel: { occlusion: false } },
     ]),
+  },
+  {
+    id: 'e6-emergency-priority',
+    description:
+      'E6: emergency vehicles with and without signal preemption. Emergency rate is raised ' +
+      'to 20/h/approach (default 3) so each run sees ~40 emergency trips. Arms: baseline ' +
+      '(no V2X), v2x (yield only), v2x-adaptive with preemption off (adaptive demand only), ' +
+      'v2x-adaptive with preemption on. The last two differ ONLY in preemption.',
+    seeds: 30,
+    configs: [
+      { ...BASE, emergencyRate: 20, policy: 'baseline' },
+      { ...BASE, emergencyRate: 20, policy: 'v2x', penetrationRate: 1.0 },
+      { ...BASE, emergencyRate: 20, policy: 'v2x-adaptive', penetrationRate: 1.0, signalOptions: { preemption: false } },
+      { ...BASE, emergencyRate: 20, policy: 'v2x-adaptive', penetrationRate: 1.0 },
+    ],
   },
 ];

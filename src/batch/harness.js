@@ -16,6 +16,7 @@
 //   platoon         false disables M4-03 platooning for ablation
 //   channel         overrides merged into createChannel (latency/jitter/lossRate/range/occlusion)
 //   signalPlan      optional signal plan override for the fixed controller
+//   signalOptions   overrides for the adaptive controller (e.g. { preemption: false })
 
 import { createEngine } from '../sim/engine.js';
 import { createSpawnSystem } from '../agents/spawn.js';
@@ -55,13 +56,14 @@ export function runSimulation({
   platoon = true,
   channel = {},
   signalPlan,
+  signalOptions = {},
 } = {}) {
   if (!Number.isInteger(seed)) throw new Error('runSimulation requires an integer seed');
   const p = policyConfig(policy);
   const pen = penetrationRate ?? p.penetrationRate;
 
   const systems = [
-    signalSystem(createSignalForPolicy(policy, { plan: signalPlan ?? DEFAULT_PLAN })),
+    signalSystem(createSignalForPolicy(policy, { plan: signalPlan ?? DEFAULT_PLAN, ...signalOptions })),
     createSpawnSystem({
       penetrationRate: pen,
       ratePerApproachPerHour: demand,
@@ -108,6 +110,7 @@ export function runSimulation({
     pedRate,
     platoon,
     channel: JSON.stringify(channel),
+    signalOptions: JSON.stringify(signalOptions),
     completed: flow.completed,
     throughputPerHour: flow.throughputPerHour,
     avgTravelSeconds: flow.avgTravelSeconds,

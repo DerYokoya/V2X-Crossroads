@@ -2,8 +2,11 @@
 // Batch experiment runner (M5-01).
 //
 // Usage:
-//   node src/batch/runExperiments.js [--seeds=N] [--experiment=ID]
+//   node src/batch/runExperiments.js [--seeds=N] [--seed-start=S] [--experiment=ID]
 //                                    [--out=DIR] [--workers=N]
+//
+// --seed-start=S runs seeds S..S+N-1 (default S=1) so a long experiment can
+// be split into chunks and recombined with src/batch/merge.js.
 //
 // Runs every config x seed of each experiment in EXPERIMENTS across worker
 // threads, then writes results/<tag>.json and results/<tag>.csv.
@@ -16,9 +19,10 @@ import { join } from 'node:path';
 import { EXPERIMENTS } from './experiments.js';
 
 function parseArgs(argv) {
-  const args = { seeds: null, experiment: null, out: 'results', workers: null };
+  const args = { seeds: null, seedStart: 1, experiment: null, out: 'results', workers: null };
   for (const a of argv) {
     if (a.startsWith('--seeds=')) args.seeds = Number(a.slice(8));
+    else if (a.startsWith('--seed-start=')) args.seedStart = Number(a.slice(13));
     else if (a.startsWith('--experiment=')) args.experiment = a.slice(13);
     else if (a.startsWith('--out=')) args.out = a.slice(6);
     else if (a.startsWith('--workers=')) args.workers = Number(a.slice(10));
@@ -28,12 +32,12 @@ function parseArgs(argv) {
   return args;
 }
 
-function buildTasks(experiments, seedOverride) {
+function buildTasks(experiments, seedOverride, seedStart = 1) {
   const tasks = [];
   for (const exp of experiments) {
     const nSeeds = seedOverride ?? exp.seeds;
     for (const config of exp.configs) {
-      for (let seed = 1; seed <= nSeeds; seed++) {
+      for (let seed = seedStart; seed < seedStart + nSeeds; seed++) {
         tasks.push({ experimentId: exp.id, seed, ...config });
       }
     }
@@ -76,7 +80,7 @@ function toCsv(rows) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    console.log('Usage: node src/batch/runExperiments.js [--seeds=N] [--experiment=ID] [--out=DIR] [--workers=N]');
+    console.log('Usage: node src/batch/runExperiments.js [--seeds=N] [--seed-start=S] [--experiment=ID] [--out=DIR] [--workers=N]');
     return;
   }
 
@@ -85,7 +89,7 @@ async function main() {
     : EXPERIMENTS;
   if (experiments.length === 0) throw new Error(`no experiment named "${args.experiment}"`);
 
-  const tasks = buildTasks(experiments, args.seeds);
+  const tasks = buildTasks(experiments, args.seeds, args.seedStart);
   const nWorkers = Math.max(1, Math.min(args.workers ?? availableParallelism(), tasks.length));
   console.log(`running ${tasks.length} simulations on ${nWorkers} worker(s)`);
 
