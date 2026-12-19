@@ -170,15 +170,15 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 ### Milestone 6: Visual layer (Dec 25-26)
 
-**M6-01. Palette and materials** `Essential`
+**🟢 M6-01. Palette and materials** `Essential` _(`src/render/palette.js`; signal lamps keep green/red for legibility, amber ring marks signal heads; emergency vehicles use amber)_
 
 - AC: charcoal environment; cyan, amber, and crimson accents used as specified; non-V2X cars gray.
 
-**M6-02. Bloom and distance fog** `Essential`
+**🟡 M6-02. Bloom and distance fog** `Essential` — bloom strength is tunable and radial fog hides the map edge (both verified in a browser); the 60 FPS target is unmeasured, since there is no GPU here: the HUD shows live fps and draw calls (flat ~50), and this junction caps near 213 vehicles, so 300 cannot occur
 
 - AC: bloom on accents with tunable strength; fog hides map edge; 60 FPS with 300 vehicles on a mid-range laptop.
 
-**M6-03. HUD: telemetry panels** `Essential`
+**🟢 M6-03. HUD: telemetry panels** `Essential` _(live V2X run plus a same-seed shadow baseline; the adoption slider restarts the run; message feed is sampled, see `src/v2x/trace.js`)_
 
 - AC: message feed, signal countdown, live counters, V2X vs baseline deltas, adoption slider.
 

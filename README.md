@@ -23,8 +23,32 @@ npm run lint       # eslint
 - `src/policy/` — fixed-time and adaptive signal controllers, policy presets
 - `src/metrics/` — conflicts (collisions/TTC/PET), flow, emissions
 - `src/batch/` — experiment harness and runners
-- `src/render/` — read-only Three.js renderer
+- `src/render/` — read-only Three.js renderer: palette, materials, bloom, radial fog
+- `src/ui/` — DOM HUD (telemetry panels, message feed, adoption slider)
+- `src/session.js` — live V2X run + same-seed shadow baseline for the HUD
 - `docs/baseline.md` — measured baseline sanity numbers
+
+## Live view (M6)
+
+`npm run dev` opens the live scene. Optional URL parameters:
+
+| Param | Meaning | Default |
+| --- | --- | --- |
+| `seed=N` | run seed | 1 |
+| `speed=N` | sim speed multiplier | 1 |
+| `pen=N` | initial V2X adoption, percent | 50 |
+| `demand=N` | vehicles/hour/approach (try 900 for a crowd) | 200 |
+| `policy=v2x-adaptive` | adaptive signal instead of fixed-time | `v2x` |
+| `bloom=X` | bloom strength, `0` turns it off | 0.9 |
+| `warmup=N` | pre-run N sim seconds so the road starts busy | 0 |
+| `pr=X` | device-pixel-ratio cap (lower it on a weak GPU) | 1.5 |
+
+Colours: cyan = V2X vehicle, gray = no V2X, amber = signals and warnings,
+crimson = near-miss or collision. The HUD runs a second, baseline run on the
+same seed and shows live V2X-minus-baseline deltas. These are single-run
+numbers (direction only); the confidence intervals are in `docs/results.md`.
+The adoption slider restarts the run on the same seed. The live run uses the
+same system list as the experiments (`src/policy/buildSystems.js`).
 
 ## Scope checkpoint (M4-04, Dec 24)
 
