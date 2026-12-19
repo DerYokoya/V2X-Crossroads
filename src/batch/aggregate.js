@@ -11,6 +11,7 @@
 //
 // Writes <name>.summary.json, .summary.csv and prints a markdown report.
 
+import { pathToFileURL } from 'node:url';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, basename } from 'node:path';
 
@@ -49,7 +50,7 @@ const METRICS = [
 // Config fields that identify an arm (everything except seed/results).
 const CONFIG_FIELDS = [
   'policy', 'demand', 'penetrationRate', 'emergencyRate', 'pedRate',
-  'platoon', 'channel', 'ticks',
+  'platoon', 'channel', 'ticks', 'signalOptions',
 ];
 
 function configKey(row) {
@@ -88,6 +89,37 @@ function pairedDiff(a, b, metric) {
   return { ...s, metric };
 }
 
+/**
+ * Same-condition pairing for sweeps: rows are grouped by everything except
+ * policy / penetrationRate / signalOptions, and each V2X arm is paired
+ * (per seed) with the baseline or 0%-penetration arm of its own group.
+ * Returns [{ condition, arm, ref, diffs: {metric: {mean, ci95, n}} }].
+ */
+export function matchedComparisons(rows, refRows = null) {
+  const groups = new Map();
+  for (const r of rows) {
+    const g = [r.demand, r.emergencyRate, r.pedRate, r.platoon, r.channel, r.ticks].join('|');
+    if (!groups.has(g)) groups.set(g, new Map());
+    const arms = groups.get(g);
+    const k = [r.policy, r.penetrationRate, r.signalOptions].join('|');
+    if (!arms.has(k)) arms.set(k, []);
+    arms.get(k).push(r);
+  }
+  const out = [];
+  for (const [g, arms] of groups) {
+    const list = [...arms.entries()];
+    const ref = list.find(([, a]) => a[0].policy === 'baseline' || a[0].penetrationRate === 0)?.[1] ?? refRows;
+    if (!ref) continue;
+    for (const [k, a] of list) {
+      if (a === ref) continue;
+      const diffs = {};
+      for (const m of METRICS) diffs[m] = pairedDiff(ref, a, m);
+      out.push({ condition: g, arm: k, sample: a[0], diffs });
+    }
+  }
+  return out;
+}
+
 function fmt(x, digits = 2) {
   return Number.isFinite(x) ? x.toFixed(digits) : 'n/a';
 }
@@ -116,6 +148,7 @@ export function aggregate(rows) {
         pedRate: a.sample.pedRate,
         emergencyRate: a.sample.emergencyRate,
         platoon: a.sample.platoon,
+        signalOptions: a.sample.signalOptions,
       },
       n: a.rows.length,
       metrics: summarize(a.rows),
@@ -131,8 +164,16 @@ export function aggregate(rows) {
       comparisons[arm.config] = {};
       for (const m of METRICS) comparisons[arm.config][m] = pairedDiff(ref._rows, arm._rows, m);
     }
+    // E6: adaptive arms that differ ONLY in preemption get a direct paired comparison.
+    const off = armList.find((a) => a.sample.policy === 'v2x-adaptive' && /"preemption":false/.test(a.sample.signalOptions ?? ''));
+    const on = armList.find((a) => a.sample.policy === 'v2x-adaptive' && !/"preemption":false/.test(a.sample.signalOptions ?? ''));
+    let preemptionEffect;
+    if (off && on) {
+      preemptionEffect = {};
+      for (const m of METRICS) preemptionEffect[m] = pairedDiff(off._rows, on._rows, m);
+    }
     for (const a of armList) delete a._rows;
-    report[expId] = { reference: ref.config, arms: armList, pairedVsReference: comparisons };
+    report[expId] = { reference: ref.config, arms: armList, pairedVsReference: comparisons, ...(preemptionEffect && { preemptionEffect }) };
   }
   return report;
 }
@@ -155,6 +196,10 @@ function markdown(report) {
           `| ${fmt(m.collisions.mean, 1)} ` +
           `| ${fmt(m.emAvgDelaySeconds.mean)} |`,
       );
+    }
+    if (exp.preemptionEffect) {
+      const e = exp.preemptionEffect;
+      lines.push(`\nPreemption effect (adaptive on - adaptive off, paired): emergency delay ${fmt(e.emAvgDelaySeconds.mean)}±${fmt(e.emAvgDelaySeconds.ci95)} s, civilian delay ${fmt(e.avgDelaySeconds.mean)}±${fmt(e.avgDelaySeconds.ci95)} s, TTC ${fmt(e.ttcNearMisses.mean, 1)}±${fmt(e.ttcNearMisses.ci95, 1)}`);
     }
     lines.push('\nPaired difference vs reference (mean ± 95% CI of per-seed diffs):\n');
     for (const [cfg, comps] of Object.entries(exp.pairedVsReference)) {
@@ -220,6 +265,6 @@ function main() {
   console.log(`\nwrote ${join(outDir, stamp + '.summary.json')} and .summary.csv`);
 }
 
-if (process.argv[1] && import.meta.url === new URL(`file:///${process.argv[1].replaceAll('\\', '/')}`).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main();
 }
