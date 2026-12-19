@@ -32,7 +32,11 @@ describe('junction integration (M1-05 to M1-08)', () => {
   it('spawns vehicles on all four approaches and despawns them', () => {
     const e = makeSim(7);
     e.run(20000); // 1000 s
-    const approaches = new Set(e.world.vehicles.map((v) => v.approach));
+    // Snapshot can catch an approach between Poisson arrivals, so count
+    // approaches seen across active AND completed vehicles.
+    const approaches = new Set(
+      e.world.vehicles.concat(e.world.completed).map((v) => v.approach),
+    );
     expect(approaches.size).toBe(4);
     // ~222 expected (4 approaches x 200 veh/h over 1000 s); Poisson varies.
     expect(e.world.vehicleSeq).toBeGreaterThan(150);
