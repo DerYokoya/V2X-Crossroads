@@ -29,6 +29,7 @@ const DEFAULTS = Object.freeze({
   approachRange: 160, // m from stop line that counts as "approaching" (>= spawn distance)
   queueRange: 15, // m from stop line that counts as "queued"
   reportFreshness: 2.0, // s; older BSMs are ignored
+  preemption: true, // M4-01 emergency preemption; false is the E6 ablation
 });
 
 function servedDemand(world, approachIds) {
@@ -148,7 +149,7 @@ export function createAdaptiveSignal({ plan = DEFAULT_PLAN, ...overrides } = {})
         // PREEMPT (M4-01): an emergency report for an unserved approach ends
         // this green early — after preemptMinGreen so the phase change
         // still clears through yellow + all-red before the emergency goes.
-        const em = emergencyApproaches(world);
+        const em = opts.preemption ? emergencyApproaches(world) : new Set();
         const emWaiting = [...em].some((a) => !phase().approaches.includes(a));
         if (emWaiting && stageElapsed >= EMERGENCY.preemptMinGreen - EPS) {
           advanceStage();
