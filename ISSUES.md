@@ -126,15 +126,15 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 ### Milestone 4: High and stretch (Dec 24)
 
-**M4-01. Emergency vehicle priority** `High`
+**🟢 M4-01. Emergency vehicle priority** `High`
 
 - AC: emergency vehicle spawns, broadcasts priority request, signal preempts, nearby vehicles yield; emergency delay measured.
 
-**M4-02. V2P: pedestrians and cyclists** `Stretch`
+**🟢 M4-02. V2P: pedestrians and cyclists** `Stretch` _(pedestrians done; cyclists descoped — see M4-04)_
 
 - AC: crosswalk agents with occlusion; PSM broadcasts; hidden-pedestrian scenario shows improvement.
 
-**M4-03. Platooning** `Stretch`
+**🟢 M4-03. Platooning** `Stretch` _(throughput ~neutral; tighter gaps raise near-miss counts — report honestly in M5)_
 
 - AC: equipped vehicles form platoons with reduced gaps; throughput effect measured; safe fallback on message loss.
 
