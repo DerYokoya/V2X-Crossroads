@@ -41,3 +41,17 @@ priority) shipped. Both remaining stretch items were implemented and kept:
 Known limitations documented in `docs/baseline.md`: saturation flow is
 conservative (~800 veh/h vs ~2000 real) due to whole-path zone exclusion plus
 gap acceptance; temporal gap acceptance / reservations are the M3+ answer.
+
+## Reproduce the experiments (M5)
+
+```bash
+node src/batch/runExperiments.js --experiment=e2-adoption-sweep --seeds=100 --out=results/final/e2
+node src/batch/runExperiments.js --experiment=e4-demand-sweep --seeds=30 --seed-start=1 --out=results/final/e4/chunks
+node src/batch/merge.js results/final/e4/experiments-e4-demand-sweep.json results/final/e4/chunks/*.json
+node src/batch/findings.js                        # paired effects table (E1-E6)
+node src/batch/charts.js --findings=results/final # SVG charts -> results/final/charts
+```
+
+Raw rows, merged data and charts are in `results/final/`; the findings table is
+`docs/e1-e6-findings.md` and the discussion is `docs/results.md`. Experiments
+are chunkable with `--seed-start`; use `--workers=N` on multi-core machines.

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="460" font-family="monospace" font-size="12">
+<rect width="900" height="460" fill="#ffffff"/>
+<text x="450" y="18" text-anchor="middle" font-size="15" font-weight="bold">E2: TTC near-miss count difference vs penetration (+ = V2X worse)</text>
+<line x1="70" y1="30" x2="70" y2="400" stroke="#ddd"/>
+<line x1="70" y1="400" x2="870" y2="400" stroke="#eee"/>
+<text x="70" y="416" text-anchor="middle" fill="#555">0.00</text>
+<text x="62" y="404" text-anchor="end" fill="#555">-124.8</text>
+<line x1="270" y1="30" x2="270" y2="400" stroke="#ddd"/>
+<line x1="70" y1="307.5" x2="870" y2="307.5" stroke="#eee"/>
+<text x="270" y="416" text-anchor="middle" fill="#555">0.25</text>
+<text x="62" y="311.5" text-anchor="end" fill="#555">-29.6</text>
+<line x1="470" y1="30" x2="470" y2="400" stroke="#ddd"/>
+<line x1="70" y1="215" x2="870" y2="215" stroke="#eee"/>
+<text x="470" y="416" text-anchor="middle" fill="#555">0.50</text>
+<text x="62" y="219" text-anchor="end" fill="#555">65.6</text>
+<line x1="670" y1="30" x2="670" y2="400" stroke="#ddd"/>
+<line x1="70" y1="122.5" x2="870" y2="122.5" stroke="#eee"/>
+<text x="670" y="416" text-anchor="middle" fill="#555">0.75</text>
+<text x="62" y="126.5" text-anchor="end" fill="#555">160.7</text>
+<line x1="870" y1="30" x2="870" y2="400" stroke="#ddd"/>
+<line x1="70" y1="30" x2="870" y2="30" stroke="#eee"/>
+<text x="870" y="416" text-anchor="middle" fill="#555">1.00</text>
+<text x="62" y="34" text-anchor="end" fill="#555">255.9</text>
+<text x="450" y="448" text-anchor="middle" fill="#333">V2X penetration rate</text>
+<text x="14" y="230" text-anchor="middle" fill="#333" transform="rotate(-90 14 230)">TTC events per run</text>
+<polygon points="70,278.73767949964895 270,249.06964967980758 470,200.6365968655735 670,143.55247826666124 870,55.51724137931029 870,129.02268349669384 670,194.52393841010263 470,241.34619467508767 270,274.61912755832043 70,278.73767949964895" fill="#d62728" fill-opacity="0.15"/>
+<path d="M70,278.73767949964895 L270,261.844388619064 L470,220.9913957703306 L670,169.03820833838193 L870,92.2699624380021" fill="none" stroke="#d62728" stroke-width="2"/>
+<circle cx="70" cy="278.73767949964895" r="3.5" fill="#d62728"/>
+<circle cx="270" cy="261.844388619064" r="3.5" fill="#d62728"/>
+<circle cx="470" cy="220.9913957703306" r="3.5" fill="#d62728"/>
+<circle cx="670" cy="169.03820833838193" r="3.5" fill="#d62728"/>
+<circle cx="870" cy="92.2699624380021" r="3.5" fill="#d62728"/>
+<rect x="80" y="34" width="10" height="10" fill="#d62728"/>
+<text x="94" y="43" fill="#333">TTC</text>
+<polygon points="70,278.73767949964895 270,276.1151569032853 470,279.820072930051 670,304.7828498366624 870,338.31756486177744 870,374.48275862068965 670,341.33854646466943 470,312.06394528516796 270,303.5217114215211 70,278.73767949964895" fill="#2ca02c" fill-opacity="0.15"/>
+<path d="M70,278.73767949964895 L270,289.8184341624032 L470,295.9420091076095 L670,323.0606981506659 L870,356.40016174123355" fill="none" stroke="#2ca02c" stroke-width="2"/>
+<circle cx="70" cy="278.73767949964895" r="3.5" fill="#2ca02c"/>
+<circle cx="270" cy="289.8184341624032" r="3.5" fill="#2ca02c"/>
+<circle cx="470" cy="295.9420091076095" r="3.5" fill="#2ca02c"/>
+<circle cx="670" cy="323.0606981506659" r="3.5" fill="#2ca02c"/>
+<circle cx="870" cy="356.40016174123355" r="3.5" fill="#2ca02c"/>
+<rect x="240" y="34" width="10" height="10" fill="#2ca02c"/>
+<text x="254" y="43" fill="#333">PET x10</text>
+</svg>

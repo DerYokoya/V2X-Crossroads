@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="260" font-family="monospace" font-size="12">
+<rect width="900" height="260" fill="#fff"/>
+<text x="450" y="20" text-anchor="middle" font-size="15" font-weight="bold">E3: delay effect by channel condition (V2X pen=1 minus baseline)</text>
+<line x1="347.5" y1="36" x2="347.5" y2="220" stroke="#999" stroke-dasharray="4"/>
+<text x="347.5" y="236" text-anchor="middle" fill="#555">0 = no effect (negative = V2X better)</text>
+<text x="450" y="254" text-anchor="middle" fill="#333">delay difference (s)</text>
+<text x="290" y="60" text-anchor="end" fill="#333">{latency:0,jitter:0,lossRate:0}</text>
+<line x1="446.14798929580525" y1="56" x2="626.5272710340919" y2="56" stroke="#d62728" stroke-width="2"/>
+<circle cx="536.3376301649486" cy="56" r="4.5" fill="#d62728"/>
+<text x="290" y="94" text-anchor="end" fill="#333">{}</text>
+<line x1="418.86260222574936" y1="90" x2="664.7541499844453" y2="90" stroke="#d62728" stroke-width="2"/>
+<circle cx="541.8083761050973" cy="90" r="4.5" fill="#d62728"/>
+<text x="290" y="128" text-anchor="end" fill="#333">{lossRate:0.3}</text>
+<line x1="434.9058542740614" y1="124" x2="610.6412592100289" y2="124" stroke="#d62728" stroke-width="2"/>
+<circle cx="522.7735567420452" cy="124" r="4.5" fill="#d62728"/>
+<text x="290" y="162" text-anchor="end" fill="#333">{latency:0.5,jitter:0.2}</text>
+<line x1="655.5970420510571" y1="158" x2="822.5" y2="158" stroke="#d62728" stroke-width="2"/>
+<circle cx="739.0485210255285" cy="158" r="4.5" fill="#d62728"/>
+<text x="290" y="196" text-anchor="end" fill="#333">{range:80}</text>
+<line x1="373.1913664727494" y1="192" x2="534.7372985780942" y2="192" stroke="#d62728" stroke-width="2"/>
+<circle cx="453.9643325254218" cy="192" r="4.5" fill="#d62728"/>
+</svg>

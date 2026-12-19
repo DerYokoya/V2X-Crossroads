@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="192" font-family="monospace" font-size="12">
+<rect width="900" height="192" fill="#fff"/>
+<text x="450" y="20" text-anchor="middle" font-size="15" font-weight="bold">E6: emergency-vehicle delay effect vs baseline</text>
+<line x1="371.4633129770626" y1="36" x2="371.4633129770626" y2="152" stroke="#999" stroke-dasharray="4"/>
+<text x="371.4633129770626" y="168" text-anchor="middle" fill="#555">0 = no effect (negative = V2X better)</text>
+<text x="450" y="186" text-anchor="middle" fill="#333">emergency delay difference (s)</text>
+<text x="290" y="60" text-anchor="end" fill="#333">v2x (yield only)</text>
+<line x1="347.5" y1="56" x2="535.4476304801796" y2="56" stroke="#888" stroke-width="2"/>
+<circle cx="441.4738152400897" cy="56" r="4.5" fill="#888"/>
+<text x="290" y="94" text-anchor="end" fill="#333">adaptive, no preemption</text>
+<line x1="393.4867386091145" y1="90" x2="574.1303012158717" y2="90" stroke="#d62728" stroke-width="2"/>
+<circle cx="483.8085199124931" cy="90" r="4.5" fill="#d62728"/>
+<text x="290" y="128" text-anchor="end" fill="#333">adaptive + preemption</text>
+<line x1="432.08376126905387" y1="124" x2="822.5" y2="124" stroke="#d62728" stroke-width="2"/>
+<circle cx="627.2918806345269" cy="124" r="4.5" fill="#d62728"/>
+</svg>
