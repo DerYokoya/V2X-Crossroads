@@ -56,6 +56,11 @@ export function broadcast(world, channel, msg, fromAgent) {
     stats.receptions += 1;
     if (world.streams.network.chance(channel.lossRate)) {
       stats.dropped += 1;
+      // Opt-in HUD trace (M6-03): read-only, no RNG, absent in batch runs.
+      const tr = world.v2xTrace;
+      if (tr && tr.take('drop', world.time)) {
+        tr.push({ kind: 'drop', t: world.time, type: msg.type, from: msg.sender, to: v.id });
+      }
       continue;
     }
     const delay =
@@ -84,6 +89,10 @@ export function deliverDue(world, channel) {
     world.v2xStats.delivered += 1;
     world.v2xStats.latencySum += latency;
     world.v2xStats.latencyCount += 1;
+    const tr = world.v2xTrace;
+    if (tr && tr.take('ok', world.time)) {
+      tr.push({ kind: 'ok', t: world.time, type: p.msg.type, from: p.msg.sender, to: p.to, latency });
+    }
     let list = inbox[p.to];
     if (!list) inbox[p.to] = list = [];
     list.push(p.msg);
