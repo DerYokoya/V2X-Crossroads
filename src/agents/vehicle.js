@@ -33,6 +33,26 @@ export function vehiclePose(network, v) {
 }
 
 /**
+ * vehiclePose memoized per world.tick. Vehicle poses only change inside
+ * vehicleSystem, so every caller within a tick sees an identical snapshot.
+ * V2X broadcast/alert code calls this O(vehicles^2) times per tick; caching
+ * keeps results identical while making each pose cost O(1) amortized.
+ */
+export function vehiclePoseCached(world, v) {
+  const c = (world._poseCache ??= { tick: -1, map: new Map() });
+  if (c.tick !== world.tick) {
+    c.tick = world.tick;
+    c.map.clear();
+  }
+  let p = c.map.get(v.id);
+  if (!p) {
+    p = vehiclePose(world.network, v);
+    c.map.set(v.id, p);
+  }
+  return p;
+}
+
+/**
  * Create a vehicle at the start of an inbound lane.
  * The caller (spawn system) resolves the route via getRoute() so this stays
  * pure. seg 0 with s = length puts the rear bumper at the path start.
@@ -258,6 +278,13 @@ export function vehicleSystem(world, dt = DT) {
   if (finished.length > 0) {
     world.vehicles = world.vehicles.filter((v) => v.seg < v.route.length);
   }
+
+  // Vehicle poses changed this tick: drop the per-tick pose/blocker caches
+  // so systems running after vehicleSystem (zone tracker, collision/TTC
+  // samplers) see post-move geometry. The V2X systems run before
+  // vehicleSystem and rebuild their own snapshot next tick.
+  world._poseCache = null;
+  world._losCache = null;
 }
 
 // M4-02: does a fresh PSM put a pedestrian at or near this vehicle's
@@ -457,21 +484,26 @@ function stepVehicle(world, v, byPath, occupied, reserved, occupants, dt) {
   // --- Integrate. The hard gap clamp uses the CURRENT physical gap so two
   // vehicles can never overlap even if a driver's reactions are slow.
   v.v = Math.max(0, v.v + a * dt);
-  const maxTravel = physGap === Infinity ? Infinity : Math.max(0, physGap - 0.3);
+  let maxTravel = physGap === Infinity ? Infinity : Math.max(0, physGap - 0.3);
+  // Stop-line / crosswalk clamps bound forward travel BEFORE integrating.
+  // The old post-hoc `v.s = clamp` yank could teleport a vehicle backward
+  // several meters into queued followers when delayed perception flipped
+  // hold mid-creep (observed queue-overlap collisions). Bounding travel
+  // instead makes overshoot impossible; a vehicle already past the clamp
+  // point (committed in the dilemma zone) is left alone.
+  const stopClamp = path.length - SIGNAL.stopMargin;
+  const cwClamp = path.length - PEDESTRIAN.crosswalkOffset - 1.0;
+  const COMMIT_TOL = 0.3;
+  if (seen.hold && v.s <= stopClamp + COMMIT_TOL) {
+    maxTravel = Math.min(maxTravel, Math.max(0, stopClamp - v.s));
+  }
+  // Pedestrian yield has no dilemma zone: a vehicle short of the crosswalk
+  // far edge must not enter it. Past cwClamp it stops in place (bound 0).
+  if (seen.pedHold) {
+    maxTravel = Math.min(maxTravel, Math.max(0, cwClamp - v.s));
+  }
   if (v.v * dt > maxTravel) v.v = maxTravel / dt;
   v.s += v.v * dt;
-
-  // Never cross the stop line while the DELAYED view says hold, and never
-  // enter the crosswalk while the delayed view says a pedestrian is in it.
-  if (seen.hold && v.s > path.length - SIGNAL.stopMargin) {
-    v.s = path.length - SIGNAL.stopMargin;
-    v.v = 0;
-  }
-  const cwStop = path.length - PEDESTRIAN.crosswalkOffset - 1.0;
-  if (seen.pedHold && v.s > cwStop) {
-    v.s = cwStop;
-    v.v = 0;
-  }
 
   // --- Advance along the route.
   while (v.s >= path.length && v.seg < v.route.length) {

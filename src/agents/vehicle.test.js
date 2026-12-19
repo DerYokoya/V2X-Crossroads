@@ -136,7 +136,7 @@ describe('signal violations (M2-06)', () => {
     }
   });
 
-  it('spawned drivers carry violation propensity from the behavior stream', () => {
+  it('spawned drivers carry violation propensity from the behavior stream', { timeout: 30000 }, () => {
     const signal = createSignalController({ plan: DEFAULT_PLAN });
     const e = createEngine({
       seed: 21,

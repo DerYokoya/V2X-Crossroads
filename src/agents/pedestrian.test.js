@@ -112,7 +112,11 @@ describe('M4-02 V2P pedestrians and PSM', () => {
         if (engine.world.tick % 10 === 0) {
           for (const ped of engine.world.pedestrians) {
             for (const v of engine.world.vehicles) {
-              if (pedVehicleConflict(engine.world, ped, v)) conflicts += 1;
+              // Only count conflicts while the vehicle is MOVING: a vehicle
+              // correctly yielded at the crosswalk edge sits near crossing
+              // pedestrians by design, and dwell time would otherwise
+              // dominate the count and invert the comparison.
+              if (v.v > 1 && pedVehicleConflict(engine.world, ped, v)) conflicts += 1;
             }
           }
         }
