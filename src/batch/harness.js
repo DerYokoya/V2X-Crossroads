@@ -19,27 +19,15 @@
 //   signalOptions   overrides for the adaptive controller (e.g. { preemption: false })
 
 import { createEngine } from '../sim/engine.js';
-import { createSpawnSystem } from '../agents/spawn.js';
-import { vehicleSystem } from '../agents/vehicle.js';
-import { createPedSpawnSystem, pedestrianSystem } from '../agents/pedestrian.js';
-import { createV2xSystem } from '../v2x/v2v.js';
-import { createChannel } from '../v2x/channel.js';
-import { signalSystem, DEFAULT_PLAN } from '../sim/signal.js';
-import { createSignalForPolicy, policyConfig } from '../policy/policies.js';
+import { buildSystems } from '../policy/buildSystems.js';
 import { buildNetwork } from '../sim/network.js';
 import { computeFlowMetrics } from '../metrics/flow.js';
-import {
-  detectCollisions,
-  ttcNearMisses,
-  petNearMisses,
-  zoneTrackerSystem,
-} from '../metrics/conflicts.js';
+import { petNearMisses } from '../metrics/conflicts.js';
 import { v2xNetworkStats } from '../v2x/stats.js';
 import { fleetEmissionsProxy } from '../metrics/emissions.js';
 import { DEMAND, EMERGENCY, PEDESTRIAN } from '../sim/config.js';
 
 const DEFAULT_TICKS = 36000; // 30 sim-minutes at DT = 0.05
-const SAMPLE_EVERY = 20; // ticks between conflict-event samples (1 s)
 
 /**
  * @param {object} config see header comment
@@ -59,30 +47,17 @@ export function runSimulation({
   signalOptions = {},
 } = {}) {
   if (!Number.isInteger(seed)) throw new Error('runSimulation requires an integer seed');
-  const p = policyConfig(policy);
-  const pen = penetrationRate ?? p.penetrationRate;
-
-  const systems = [
-    signalSystem(createSignalForPolicy(policy, { plan: signalPlan ?? DEFAULT_PLAN, ...signalOptions })),
-    createSpawnSystem({
-      penetrationRate: pen,
-      ratePerApproachPerHour: demand,
-      emergencyRatePerApproachPerHour: emergencyRate,
-    }),
-  ];
-  if (p.v2x) systems.push(createV2xSystem(createChannel(channel)));
-  if (pedRate > 0) {
-    systems.push(createPedSpawnSystem({ ratePerApproachPerHour: pedRate }), pedestrianSystem);
-  }
-  systems.push(vehicleSystem, zoneTrackerSystem);
-
-  // Conflict-event counters sampled during the run: collisions and TTC
-  // near-misses are instantaneous, so they must be accumulated tick-by-tick.
-  // PET near-misses come from zoneTrackerSystem's interval history at the end.
-  systems.push((world) => {
-    if (world.tick % SAMPLE_EVERY !== 0) return;
-    world.collisionCount = (world.collisionCount ?? 0) + detectCollisions(world).length;
-    world.ttcCount = (world.ttcCount ?? 0) + ttcNearMisses(world).length;
+  // System list comes from the shared builder so the live app and the
+  // experiments run the same code path (M3-07, M6-03).
+  const { systems, penetrationRate: pen } = buildSystems({
+    policy,
+    demand,
+    penetrationRate,
+    emergencyRate,
+    pedRate,
+    channel,
+    signalPlan,
+    signalOptions,
   });
 
   const engine = createEngine({ seed, systems, network: buildNetwork() });
