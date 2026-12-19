@@ -93,6 +93,21 @@ export function computeFlowMetrics(world, { warmupSeconds = 0 } = {}) {
   for (const [id, b] of Object.entries(byApproach)) {
     out.byApproach[id] = summarize(b, windowSeconds);
   }
+
+  // Emergency vehicles (M4-01): delay = travel time - free-flow time,
+  // same definition as the fleet average, reported separately.
+  const em = { count: 0, delaySeconds: 0, travelSeconds: 0 };
+  for (const v of world.completed ?? []) {
+    if (!v.emergency || (v.spawnTime ?? 0) < warmupSeconds) continue;
+    em.count += 1;
+    em.delaySeconds += (v.exitTime ?? world.time) - (v.spawnTime ?? 0) - freeFlowSeconds(world.network, v);
+    em.travelSeconds += (v.exitTime ?? world.time) - (v.spawnTime ?? 0);
+  }
+  out.emergency = {
+    completed: em.count,
+    avgDelaySeconds: em.count ? em.delaySeconds / em.count : 0,
+    avgTravelSeconds: em.count ? em.travelSeconds / em.count : 0,
+  };
   return out;
 }
 

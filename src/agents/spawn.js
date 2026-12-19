@@ -9,7 +9,7 @@
 
 import { APPROACH_IDS } from '../sim/network.js';
 import { createVehicle, VEHICLE_TYPES, vehicleRoute } from './vehicle.js';
-import { DEMAND, SIGNAL, V2X } from '../sim/config.js';
+import { DEMAND, EMERGENCY, SIGNAL, V2X } from '../sim/config.js';
 
 // How far back along an inbound lane must be clear before a vehicle may spawn.
 const SPAWN_CLEAR_GAP = 12; // m between the leader's rear bumper and s = 0
@@ -39,7 +39,7 @@ function laneIsClear(world, laneId, newLength) {
   return true;
 }
 
-function trySpawn(world, approachId, penetrationRate) {
+function trySpawn(world, approachId, penetrationRate, overrides = {}) {
   const { network, streams } = world;
   const approach = network.approaches[approachId];
   const rng = streams.demand;
@@ -51,7 +51,7 @@ function trySpawn(world, approachId, penetrationRate) {
   if (candidates.length === 0) return false;
   const laneId = candidates[rng.int(0, candidates.length - 1)];
 
-  const type = pickVehicleType(rng);
+  const type = overrides.type ?? pickVehicleType(rng);
   const length = VEHICLE_TYPES[type].length;
   if (!laneIsClear(world, laneId, length)) return false;
 
@@ -59,7 +59,10 @@ function trySpawn(world, approachId, penetrationRate) {
   if (!route) return false;
   // Per-driver reaction time from the behavior stream (M2-01), ~N(1.1, 0.25) s.
   const reactionTime = Math.min(2.0, Math.max(0.5, world.streams.behavior.normal(1.1, 0.25)));
-  // Baseline signal-violation propensity (M2-06), same stream.
+  // Baseline signal-violation propensity (M2-06), same stream. Emergency
+  // vehicles obey signals like everyone else — priority comes from signal
+  // preemption and others yielding, not from unprotected red-running, which
+  // would collide with non-yielding traffic.
   const vr = world.streams.behavior.next();
   const signalViolation =
     vr < SIGNAL.violationRedShare
@@ -75,10 +78,15 @@ function trySpawn(world, approachId, penetrationRate) {
     movementType,
     reactionTime,
     signalViolation,
+    emergency: overrides.emergency ?? false,
     // V2X equipment (M3-03): drawn from the network stream so demand and
     // driver-behavior draws are never perturbed. At 0% penetration the draw
     // is skipped entirely, keeping the run bit-identical to baseline.
-    equipped: penetrationRate > 0 ? world.streams.network.chance(penetrationRate) : false,
+    // Emergency vehicles are always equipped — they cannot request priority
+    // without a radio.
+    equipped:
+      (overrides.emergency ?? false) ||
+      (penetrationRate > 0 ? world.streams.network.chance(penetrationRate) : false),
   });
   world.vehicleSeq += 1;
   vehicle.spawnTime = world.time;
@@ -92,6 +100,7 @@ function trySpawn(world, approachId, penetrationRate) {
 export function createSpawnSystem({
   ratePerApproachPerHour = DEMAND.ratePerApproachPerHour,
   penetrationRate = V2X.penetrationRate,
+  emergencyRatePerApproachPerHour = EMERGENCY.ratePerApproachPerHour,
 } = {}) {
   const meanHeadway = 3600 / ratePerApproachPerHour; // seconds between arrivals
   return (world) => {
@@ -111,6 +120,30 @@ export function createSpawnSystem({
           // Lane blocked: retry soon instead of dropping the vehicle.
           st.nextAt = world.time + RETRY_SECONDS;
           break;
+        }
+      }
+    }
+
+    // Emergency channel (M4-01): a separate low-rate Poisson per approach.
+    // Draws come after the regular demand draws so ordinary traffic is
+    // unaffected; the spawn itself still consumes demand-stream draws.
+    if (emergencyRatePerApproachPerHour > 0) {
+      const emHeadway = 3600 / emergencyRatePerApproachPerHour;
+      for (const approachId of APPROACH_IDS) {
+        const key = `emg:${approachId}`;
+        let est = world.spawnState[key];
+        if (!est) {
+          est = world.spawnState[key] = {
+            nextAt: world.time + world.streams.demand.exponential(emHeadway),
+          };
+        }
+        while (est.nextAt <= world.time) {
+          if (trySpawn(world, approachId, penetrationRate, { type: 'emergency', emergency: true })) {
+            est.nextAt += world.streams.demand.exponential(emHeadway);
+          } else {
+            est.nextAt = world.time + RETRY_SECONDS;
+            break;
+          }
         }
       }
     }

@@ -21,11 +21,12 @@
 // Headless: reads world state only; all randomness stays in the sim streams.
 
 import { compilePlan, DEFAULT_PLAN } from '../sim/signal.js';
+import { EMERGENCY } from '../sim/config.js';
 
 const DEFAULTS = Object.freeze({
   minGreen: 8, // s of green guaranteed before a skip is allowed
   maxGreen: 45, // s hard cap on green extension
-  approachRange: 100, // m from stop line that counts as "approaching"
+  approachRange: 160, // m from stop line that counts as "approaching" (>= spawn distance)
   queueRange: 15, // m from stop line that counts as "queued"
   reportFreshness: 2.0, // s; older BSMs are ignored
 });
@@ -103,6 +104,27 @@ export function createAdaptiveSignal({ plan = DEFAULT_PLAN, ...overrides } = {})
   function demandForCurrentPhase(world) {
     return servedDemand(world, phase().approaches);
   }
+
+  // M4-01: approaches with a fresh emergency report (PRM or emergency BSM)
+  // closing on the junction. Only V2I-reported vehicles count.
+  function emergencyApproaches(world) {
+    const out = new Set();
+    const reports = world.v2xReports;
+    if (!reports) return out;
+    for (const msg of Object.values(reports)) {
+      const isPrm = msg.type === 'PRM';
+      const p = msg.payload;
+      if (!isPrm && !p.emergency) continue;
+      if (world.time - msg.time > DEFAULTS.reportFreshness) continue;
+      if ((p.speed ?? 0) < 1) continue;
+      const stop = world.network.approaches[p.approach]?.stopLine?.from;
+      if (!stop) continue;
+      if (Math.hypot(p.x - stop.x, p.y - stop.y) < EMERGENCY.preemptRange) {
+        out.add(p.approach);
+      }
+    }
+    return out;
+  }
   function demandElsewhere(world) {
     const served = new Set(phase().approaches);
     const others = [];
@@ -123,12 +145,21 @@ export function createAdaptiveSignal({ plan = DEFAULT_PLAN, ...overrides } = {})
       if (stage === 'green' && world) {
         const served = demandForCurrentPhase(world);
         const elsewhere = demandElsewhere(world);
-        // SKIP: empty served approaches, demand waiting elsewhere.
-        if (stageElapsed >= opts.minGreen - EPS && served === 0 && elsewhere > 0) {
+        // PREEMPT (M4-01): an emergency report for an unserved approach ends
+        // this green early — after preemptMinGreen so the phase change
+        // still clears through yellow + all-red before the emergency goes.
+        const em = emergencyApproaches(world);
+        const emWaiting = [...em].some((a) => !phase().approaches.includes(a));
+        if (emWaiting && stageElapsed >= EMERGENCY.preemptMinGreen - EPS) {
+          advanceStage();
+        } else if (stageElapsed >= opts.minGreen - EPS && served === 0 && elsewhere > 0) {
           advanceStage();
         } else if (stageElapsed >= phase().green - EPS) {
-          // EXTEND: keep green while reported demand persists, up to maxGreen.
-          if (!(stageElapsed < opts.maxGreen - EPS && served > 0)) advanceStage();
+          // EXTEND: keep green past nominal only while this phase still has
+          // demand AND no other phase is reporting demand — otherwise the
+          // extension just shifts delay onto the starved approaches.
+          const canExtend = stageElapsed < opts.maxGreen - EPS && served > 0 && elsewhere === 0;
+          if (!canExtend) advanceStage();
         }
       } else {
         while (stageElapsed >= stageDuration() - EPS) {
