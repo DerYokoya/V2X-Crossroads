@@ -1,0 +1,832 @@
+{
+  "e3-network-sweep": {
+    "reference": "policy=v2x|demand=200|penetrationRate=1|emergencyRate=3|pedRate=30|platoon=true|channel={\"latency\":0,\"jitter\":0,\"lossRate\":0}|ticks=36000|signalOptions={}",
+    "arms": [
+      {
+        "config": "policy=v2x|demand=200|penetrationRate=1|emergencyRate=3|pedRate=30|platoon=true|channel={\"latency\":0,\"jitter\":0,\"lossRate\":0}|ticks=36000|signalOptions={}",
+        "sample": {
+          "policy": "v2x",
+          "demand": 200,
+          "penetrationRate": 1,
+          "channel": "{\"latency\":0,\"jitter\":0,\"lossRate\":0}",
+          "pedRate": 30,
+          "emergencyRate": 3,
+          "platoon": true,
+          "signalOptions": "{}"
+        },
+        "n": 30,
+        "metrics": {
+          "throughputPerHour": {
+            "mean": 782.7199999999999,
+            "ci95": 13.611487453541987,
+            "n": 30
+          },
+          "avgDelaySeconds": {
+            "mean": 23.96020976001968,
+            "ci95": 1.1691723029952927,
+            "n": 30
+          },
+          "avgTravelSeconds": {
+            "mean": 51.19909248195786,
+            "ci95": 1.1889951197750708,
+            "n": 30
+          },
+          "avgStopsPerVehicle": {
+            "mean": 2.433986407794651,
+            "ci95": 0.10388783481502314,
+            "n": 30
+          },
+          "idleShare": {
+            "mean": 0.28011846111351907,
+            "ci95": 0.012357029382200813,
+            "n": 30
+          },
+          "signalViolations": {
+            "mean": 10.433333333333334,
+            "ci95": 1.1629740087461788,
+            "n": 30
+          },
+          "collisions": {
+            "mean": 0.26666666666666666,
+            "ci95": 0.194459453170071,
+            "n": 30
+          },
+          "pedStrikes": {
+            "mean": 12.633333333333333,
+            "ci95": 1.514180679848364,
+            "n": 30
+          },
+          "ttcNearMisses": {
+            "mean": 1238.1333333333334,
+            "ci95": 74.41895618676199,
+            "n": 30
+          },
+          "petNearMisses": {
+            "mean": 65.86666666666666,
+            "ci95": 2.693676574947604,
+            "n": 30
+          },
+          "emAvgDelaySeconds": {
+            "mean": 23.033649102727583,
+            "ci95": 2.898068927419598,
+            "n": 30
+          },
+          "emCompleted": {
+            "mean": 5.5,
+            "ci95": 0.8070553738355142,
+            "n": 30
+          },
+          "co2Kg": {
+            "mean": 66.8160749666666,
+            "ci95": 3.426069245389069,
+            "n": 30
+          },
+          "v2xDelivered": {
+            "mean": 1826787.3,
+            "ci95": 119866.4084823256,
+            "n": 30
+          },
+          "v2xDropped": {
+            "mean": 0,
+            "ci95": 0,
+            "n": 30
+          }
+        }
+      },
+      {
+        "config": "policy=v2x|demand=200|penetrationRate=1|emergencyRate=3|pedRate=30|platoon=true|channel={}|ticks=36000|signalOptions={}",
+        "sample": {
+          "policy": "v2x",
+          "demand": 200,
+          "penetrationRate": 1,
+          "channel": "{}",
+          "pedRate": 30,
+          "emergencyRate": 3,
+          "platoon": true,
+          "signalOptions": "{}"
+        },
+        "n": 30,
+        "metrics": {
+          "throughputPerHour": {
+            "mean": 783.6,
+            "ci95": 12.897092583347932,
+            "n": 30
+          },
+          "avgDelaySeconds": {
+            "mean": 24.58233039865791,
+            "ci95": 1.3549129692972288,
+            "n": 30
+          },
+          "avgTravelSeconds": {
+            "mean": 51.83825825613061,
+            "ci95": 1.3741304215117864,
+            "n": 30
+          },
+          "avgStopsPerVehicle": {
+            "mean": 2.615433206571339,
+            "ci95": 0.10614957993372187,
+            "n": 30
+          },
+          "idleShare": {
+            "mean": 0.283110371461602,
+            "ci95": 0.013817603268027083,
+            "n": 30
+          },
+          "signalViolations": {
+            "mean": 10.7,
+            "ci95": 1.1853540658783148,
+            "n": 30
+          },
+          "collisions": {
+            "mean": 0.13333333333333333,
+            "ci95": 0.12908914618524386,
+            "n": 30
+          },
+          "pedStrikes": {
+            "mean": 15.8,
+            "ci95": 1.8536424130350222,
+            "n": 30
+          },
+          "ttcNearMisses": {
+            "mean": 1256.7333333333333,
+            "ci95": 75.78668310216744,
+            "n": 30
+          },
+          "petNearMisses": {
+            "mean": 64.7,
+            "ci95": 2.799416063391973,
+            "n": 30
+          },
+          "emAvgDelaySeconds": {
+            "mean": 22.431810647818885,
+            "ci95": 3.147528344208313,
+            "n": 30
+          },
+          "emCompleted": {
+            "mean": 5.3,
+            "ci95": 0.7476933936578151,
+            "n": 30
+          },
+          "co2Kg": {
+            "mean": 72.16046401666661,
+            "ci95": 3.511949674257881,
+            "n": 30
+          },
+          "v2xDelivered": {
+            "mean": 1772421.4333333333,
+            "ci95": 121546.16579182417,
+            "n": 30
+          },
+          "v2xDropped": {
+            "mean": 93370.43333333333,
+            "ci95": 6409.648541575675,
+            "n": 30
+          }
+        }
+      },
+      {
+        "config": "policy=v2x|demand=200|penetrationRate=1|emergencyRate=3|pedRate=30|platoon=true|channel={\"lossRate\":0.3}|ticks=36000|signalOptions={}",
+        "sample": {
+          "policy": "v2x",
+          "demand": 200,
+          "penetrationRate": 1,
+          "channel": "{\"lossRate\":0.3}",
+          "pedRate": 30,
+          "emergencyRate": 3,
+          "platoon": true,
+          "signalOptions": "{}"
+        },
+        "n": 30,
+        "metrics": {
+          "throughputPerHour": {
+            "mean": 784.8000000000001,
+            "ci95": 14.38345965000939,
+            "n": 30
+          },
+          "avgDelaySeconds": {
+            "mean": 24.784327323990034,
+            "ci95": 1.3902791352270913,
+            "n": 30
+          },
+          "avgTravelSeconds": {
+            "mean": 52.03878647464606,
+            "ci95": 1.4088397640614447,
+            "n": 30
+          },
+          "avgStopsPerVehicle": {
+            "mean": 2.8525579729816943,
+            "ci95": 0.11363881534578321,
+            "n": 30
+          },
+          "idleShare": {
+            "mean": 0.28146505867644206,
+            "ci95": 0.01403165170843019,
+            "n": 30
+          },
+          "signalViolations": {
+            "mean": 10.733333333333333,
+            "ci95": 1.0693022468035673,
+            "n": 30
+          },
+          "collisions": {
+            "mean": 0.03333333333333333,
+            "ci95": 0.06816666666666665,
+            "n": 30
+          },
+          "pedStrikes": {
+            "mean": 21.3,
+            "ci95": 2.0145686933224543,
+            "n": 30
+          },
+          "ttcNearMisses": {
+            "mean": 1258.9666666666667,
+            "ci95": 84.93961406898842,
+            "n": 30
+          },
+          "petNearMisses": {
+            "mean": 68.93333333333334,
+            "ci95": 3.4858666358690678,
+            "n": 30
+          },
+          "emAvgDelaySeconds": {
+            "mean": 25.510588768105347,
+            "ci95": 3.363911460839115,
+            "n": 30
+          },
+          "emCompleted": {
+            "mean": 5.166666666666667,
+            "ci95": 0.6727942711007976,
+            "n": 30
+          },
+          "co2Kg": {
+            "mean": 78.45562243749997,
+            "ci95": 3.845949208222181,
+            "n": 30
+          },
+          "v2xDelivered": {
+            "mean": 1333866.2,
+            "ci95": 102047.47909619653,
+            "n": 30
+          },
+          "v2xDropped": {
+            "mean": 572060.7,
+            "ci95": 43799.16353869132,
+            "n": 30
+          }
+        }
+      },
+      {
+        "config": "policy=v2x|demand=200|penetrationRate=1|emergencyRate=3|pedRate=30|platoon=true|channel={\"latency\":0.5,\"jitter\":0.2}|ticks=36000|signalOptions={}",
+        "sample": {
+          "policy": "v2x",
+          "demand": 200,
+          "penetrationRate": 1,
+          "channel": "{\"latency\":0.5,\"jitter\":0.2}",
+          "pedRate": 30,
+          "emergencyRate": 3,
+          "platoon": true,
+          "signalOptions": "{}"
+        },
+        "n": 30,
+        "metrics": {
+          "throughputPerHour": {
+            "mean": 777.0400000000002,
+            "ci95": 13.58491578103931,
+            "n": 30
+          },
+          "avgDelaySeconds": {
+            "mean": 28.47187879113707,
+            "ci95": 2.427704531439137,
+            "n": 30
+          },
+          "avgTravelSeconds": {
+            "mean": 55.73295090634699,
+            "ci95": 2.4314338485819684,
+            "n": 30
+          },
+          "avgStopsPerVehicle": {
+            "mean": 4.060789435270314,
+            "ci95": 0.18467966624229878,
+            "n": 30
+          },
+          "idleShare": {
+            "mean": 0.30178257061873287,
+            "ci95": 0.018928288815045824,
+            "n": 30
+          },
+          "signalViolations": {
+            "mean": 10.566666666666666,
+            "ci95": 1.0079800468780196,
+            "n": 30
+          },
+          "collisions": {
+            "mean": 0,
+            "ci95": 0,
+            "n": 30
+          },
+          "pedStrikes": {
+            "mean": 18.233333333333334,
+            "ci95": 1.6191160615846,
+            "n": 30
+          },
+          "ttcNearMisses": {
+            "mean": 1265.3666666666666,
+            "ci95": 92.84687698666662,
+            "n": 30
+          },
+          "petNearMisses": {
+            "mean": 73.23333333333333,
+            "ci95": 2.9880131856959267,
+            "n": 30
+          },
+          "emAvgDelaySeconds": {
+            "mean": 27.89707578499876,
+            "ci95": 6.248777758969471,
+            "n": 30
+          },
+          "emCompleted": {
+            "mean": 5.433333333333334,
+            "ci95": 0.7885784053225121,
+            "n": 30
+          },
+          "co2Kg": {
+            "mean": 109.93992207916669,
+            "ci95": 6.083164171073957,
+            "n": 30
+          },
+          "v2xDelivered": {
+            "mean": 2031328.0333333334,
+            "ci95": 225441.97349353446,
+            "n": 30
+          },
+          "v2xDropped": {
+            "mean": 107042.8,
+            "ci95": 11891.47171069811,
+            "n": 30
+          }
+        }
+      },
+      {
+        "config": "policy=v2x|demand=200|penetrationRate=1|emergencyRate=3|pedRate=30|platoon=true|channel={\"range\":80}|ticks=36000|signalOptions={}",
+        "sample": {
+          "policy": "v2x",
+          "demand": 200,
+          "penetrationRate": 1,
+          "channel": "{\"range\":80}",
+          "pedRate": 30,
+          "emergencyRate": 3,
+          "platoon": true,
+          "signalOptions": "{}"
+        },
+        "n": 30,
+        "metrics": {
+          "throughputPerHour": {
+            "mean": 781.6800000000001,
+            "ci95": 13.334914087927736,
+            "n": 30
+          },
+          "avgDelaySeconds": {
+            "mean": 23.94052702777399,
+            "ci95": 1.1229631795226314,
+            "n": 30
+          },
+          "avgTravelSeconds": {
+            "mean": 51.19663706810464,
+            "ci95": 1.1255599163457306,
+            "n": 30
+          },
+          "avgStopsPerVehicle": {
+            "mean": 2.564588444183356,
+            "ci95": 0.1065633048725123,
+            "n": 30
+          },
+          "idleShare": {
+            "mean": 0.27688776214684296,
+            "ci95": 0.011614348560162139,
+            "n": 30
+          },
+          "signalViolations": {
+            "mean": 10.466666666666667,
+            "ci95": 0.9391009314163057,
+            "n": 30
+          },
+          "collisions": {
+            "mean": 0.16666666666666666,
+            "ci95": 0.22106652186191084,
+            "n": 30
+          },
+          "pedStrikes": {
+            "mean": 15.033333333333333,
+            "ci95": 1.2914498998682573,
+            "n": 30
+          },
+          "ttcNearMisses": {
+            "mean": 1222.5333333333333,
+            "ci95": 80.35118781737353,
+            "n": 30
+          },
+          "petNearMisses": {
+            "mean": 64.93333333333334,
+            "ci95": 2.5283531614100627,
+            "n": 30
+          },
+          "emAvgDelaySeconds": {
+            "mean": 25.476685456169246,
+            "ci95": 2.9444622059891934,
+            "n": 30
+          },
+          "emCompleted": {
+            "mean": 5.4,
+            "ci95": 0.775775125907638,
+            "n": 30
+          },
+          "co2Kg": {
+            "mean": 70.82244432083328,
+            "ci95": 3.4813066622844477,
+            "n": 30
+          },
+          "v2xDelivered": {
+            "mean": 919655.1,
+            "ci95": 87437.42199246403,
+            "n": 30
+          },
+          "v2xDropped": {
+            "mean": 48484.86666666667,
+            "ci95": 4596.064875801467,
+            "n": 30
+          }
+        }
+      }
+    ],
+    "pairedVsReference": {
+      "policy=v2x|demand=200|penetrationRate=1|emergencyRate=3|pedRate=30|platoon=true|channel={}|ticks=36000|signalOptions={}": {
+        "throughputPerHour": {
+          "n": 30,
+          "mean": 0.880000000000003,
+          "ci95": 4.808166483433546,
+          "metric": "throughputPerHour"
+        },
+        "avgDelaySeconds": {
+          "n": 30,
+          "mean": 0.6221206386382242,
+          "ci95": 0.6208999355548783,
+          "metric": "avgDelaySeconds"
+        },
+        "avgTravelSeconds": {
+          "n": 30,
+          "mean": 0.6391657741727476,
+          "ci95": 0.6250812501100738,
+          "metric": "avgTravelSeconds"
+        },
+        "avgStopsPerVehicle": {
+          "n": 30,
+          "mean": 0.1814467987766875,
+          "ci95": 0.06635203853432438,
+          "metric": "avgStopsPerVehicle"
+        },
+        "idleShare": {
+          "n": 30,
+          "mean": 0.0029919103480830034,
+          "ci95": 0.006752844958281286,
+          "metric": "idleShare"
+        },
+        "signalViolations": {
+          "n": 30,
+          "mean": 0.26666666666666666,
+          "ci95": 1.0465839871436948,
+          "metric": "signalViolations"
+        },
+        "collisions": {
+          "n": 30,
+          "mean": -0.13333333333333333,
+          "ci95": 0.21332032108304444,
+          "metric": "collisions"
+        },
+        "pedStrikes": {
+          "n": 30,
+          "mean": 3.1666666666666665,
+          "ci95": 2.2574636118467692,
+          "metric": "pedStrikes"
+        },
+        "ttcNearMisses": {
+          "n": 30,
+          "mean": 18.6,
+          "ci95": 26.996706586706743,
+          "metric": "ttcNearMisses"
+        },
+        "petNearMisses": {
+          "n": 30,
+          "mean": -1.1666666666666667,
+          "ci95": 3.0174687485485965,
+          "metric": "petNearMisses"
+        },
+        "emAvgDelaySeconds": {
+          "n": 30,
+          "mean": -0.6018384549086934,
+          "ci95": 2.602584674928807,
+          "metric": "emAvgDelaySeconds"
+        },
+        "emCompleted": {
+          "n": 30,
+          "mean": -0.2,
+          "ci95": 0.2841766085158772,
+          "metric": "emCompleted"
+        },
+        "co2Kg": {
+          "n": 30,
+          "mean": 5.344389050000016,
+          "ci95": 1.606412094417267,
+          "metric": "co2Kg"
+        },
+        "v2xDelivered": {
+          "n": 30,
+          "mean": -54365.86666666667,
+          "ci95": 43374.88548425077,
+          "metric": "v2xDelivered"
+        },
+        "v2xDropped": {
+          "n": 30,
+          "mean": 93370.43333333333,
+          "ci95": 6409.648541575675,
+          "metric": "v2xDropped"
+        }
+      },
+      "policy=v2x|demand=200|penetrationRate=1|emergencyRate=3|pedRate=30|platoon=true|channel={\"lossRate\":0.3}|ticks=36000|signalOptions={}": {
+        "throughputPerHour": {
+          "n": 30,
+          "mean": 2.080000000000003,
+          "ci95": 5.375071155391082,
+          "metric": "throughputPerHour"
+        },
+        "avgDelaySeconds": {
+          "n": 30,
+          "mean": 0.8241175639703486,
+          "ci95": 0.8877295013176694,
+          "metric": "avgDelaySeconds"
+        },
+        "avgTravelSeconds": {
+          "n": 30,
+          "mean": 0.839693992688216,
+          "ci95": 0.8846113356204828,
+          "metric": "avgTravelSeconds"
+        },
+        "avgStopsPerVehicle": {
+          "n": 30,
+          "mean": 0.418571565187043,
+          "ci95": 0.08163459587274136,
+          "metric": "avgStopsPerVehicle"
+        },
+        "idleShare": {
+          "n": 30,
+          "mean": 0.001346597562923064,
+          "ci95": 0.00905644387797093,
+          "metric": "idleShare"
+        },
+        "signalViolations": {
+          "n": 30,
+          "mean": 0.3,
+          "ci95": 1.0006410631971494,
+          "metric": "signalViolations"
+        },
+        "collisions": {
+          "n": 30,
+          "mean": -0.23333333333333334,
+          "ci95": 0.16061496103667383,
+          "metric": "collisions"
+        },
+        "pedStrikes": {
+          "n": 30,
+          "mean": 8.666666666666666,
+          "ci95": 2.5480490094951613,
+          "metric": "pedStrikes"
+        },
+        "ttcNearMisses": {
+          "n": 30,
+          "mean": 20.833333333333332,
+          "ci95": 38.25770338181274,
+          "metric": "ttcNearMisses"
+        },
+        "petNearMisses": {
+          "n": 30,
+          "mean": 3.066666666666667,
+          "ci95": 2.7714302599603253,
+          "metric": "petNearMisses"
+        },
+        "emAvgDelaySeconds": {
+          "n": 30,
+          "mean": 2.4769396653777673,
+          "ci95": 3.314804682708102,
+          "metric": "emAvgDelaySeconds"
+        },
+        "emCompleted": {
+          "n": 30,
+          "mean": -0.3333333333333333,
+          "ci95": 0.38394319303632296,
+          "metric": "emCompleted"
+        },
+        "co2Kg": {
+          "n": 30,
+          "mean": 11.639547470833373,
+          "ci95": 2.1323839271815745,
+          "metric": "co2Kg"
+        },
+        "v2xDelivered": {
+          "n": 30,
+          "mean": -492921.1,
+          "ci95": 62768.726436807694,
+          "metric": "v2xDelivered"
+        },
+        "v2xDropped": {
+          "n": 30,
+          "mean": 572060.7,
+          "ci95": 43799.16353869132,
+          "metric": "v2xDropped"
+        }
+      },
+      "policy=v2x|demand=200|penetrationRate=1|emergencyRate=3|pedRate=30|platoon=true|channel={\"latency\":0.5,\"jitter\":0.2}|ticks=36000|signalOptions={}": {
+        "throughputPerHour": {
+          "n": 30,
+          "mean": -5.680000000000003,
+          "ci95": 7.532035778844459,
+          "metric": "throughputPerHour"
+        },
+        "avgDelaySeconds": {
+          "n": 30,
+          "mean": 4.511669031117387,
+          "ci95": 2.065294133756756,
+          "metric": "avgDelaySeconds"
+        },
+        "avgTravelSeconds": {
+          "n": 30,
+          "mean": 4.533858424389132,
+          "ci95": 2.0647690558576155,
+          "metric": "avgTravelSeconds"
+        },
+        "avgStopsPerVehicle": {
+          "n": 30,
+          "mean": 1.6268030274756613,
+          "ci95": 0.1460782319151818,
+          "metric": "avgStopsPerVehicle"
+        },
+        "idleShare": {
+          "n": 30,
+          "mean": 0.021664109505213833,
+          "ci95": 0.015437122811891715,
+          "metric": "idleShare"
+        },
+        "signalViolations": {
+          "n": 30,
+          "mean": 0.13333333333333333,
+          "ci95": 1.2077837529416149,
+          "metric": "signalViolations"
+        },
+        "collisions": {
+          "n": 30,
+          "mean": -0.26666666666666666,
+          "ci95": 0.19445945317007104,
+          "metric": "collisions"
+        },
+        "pedStrikes": {
+          "n": 30,
+          "mean": 5.6,
+          "ci95": 1.8773485613198349,
+          "metric": "pedStrikes"
+        },
+        "ttcNearMisses": {
+          "n": 30,
+          "mean": 27.233333333333334,
+          "ci95": 50.587435321387794,
+          "metric": "ttcNearMisses"
+        },
+        "petNearMisses": {
+          "n": 30,
+          "mean": 7.366666666666666,
+          "ci95": 3.01810589421533,
+          "metric": "petNearMisses"
+        },
+        "emAvgDelaySeconds": {
+          "n": 30,
+          "mean": 4.863426682271184,
+          "ci95": 5.449460239306045,
+          "metric": "emAvgDelaySeconds"
+        },
+        "emCompleted": {
+          "n": 30,
+          "mean": -0.06666666666666667,
+          "ci95": 0.30902683115787694,
+          "metric": "emCompleted"
+        },
+        "co2Kg": {
+          "n": 30,
+          "mean": 43.123847112500094,
+          "ci95": 3.9745645062298647,
+          "metric": "co2Kg"
+        },
+        "v2xDelivered": {
+          "n": 30,
+          "mean": 204540.73333333334,
+          "ci95": 168119.64483024811,
+          "metric": "v2xDelivered"
+        },
+        "v2xDropped": {
+          "n": 30,
+          "mean": 107042.8,
+          "ci95": 11891.47171069811,
+          "metric": "v2xDropped"
+        }
+      },
+      "policy=v2x|demand=200|penetrationRate=1|emergencyRate=3|pedRate=30|platoon=true|channel={\"range\":80}|ticks=36000|signalOptions={}": {
+        "throughputPerHour": {
+          "n": 30,
+          "mean": -1.0399999999999787,
+          "ci95": 7.361749267760975,
+          "metric": "throughputPerHour"
+        },
+        "avgDelaySeconds": {
+          "n": 30,
+          "mean": -0.01968273224569271,
+          "ci95": 1.2492947996558867,
+          "metric": "avgDelaySeconds"
+        },
+        "avgTravelSeconds": {
+          "n": 30,
+          "mean": -0.00245541385321341,
+          "ci95": 1.2515926613599113,
+          "metric": "avgTravelSeconds"
+        },
+        "avgStopsPerVehicle": {
+          "n": 30,
+          "mean": 0.13060203638870427,
+          "ci95": 0.10140817095988393,
+          "metric": "avgStopsPerVehicle"
+        },
+        "idleShare": {
+          "n": 30,
+          "mean": -0.00323069896667607,
+          "ci95": 0.012765906113659539,
+          "metric": "idleShare"
+        },
+        "signalViolations": {
+          "n": 30,
+          "mean": 0.03333333333333333,
+          "ci95": 1.076247538166737,
+          "metric": "signalViolations"
+        },
+        "collisions": {
+          "n": 30,
+          "mean": -0.1,
+          "ci95": 0.2470788358994458,
+          "metric": "collisions"
+        },
+        "pedStrikes": {
+          "n": 30,
+          "mean": 2.4,
+          "ci95": 1.7028027875632963,
+          "metric": "pedStrikes"
+        },
+        "ttcNearMisses": {
+          "n": 30,
+          "mean": -15.6,
+          "ci95": 57.85260269113164,
+          "metric": "ttcNearMisses"
+        },
+        "petNearMisses": {
+          "n": 30,
+          "mean": -0.9333333333333333,
+          "ci95": 2.2677674338652136,
+          "metric": "petNearMisses"
+        },
+        "emAvgDelaySeconds": {
+          "n": 30,
+          "mean": 2.443036353441662,
+          "ci95": 2.328447895685096,
+          "metric": "emAvgDelaySeconds"
+        },
+        "emCompleted": {
+          "n": 30,
+          "mean": -0.1,
+          "ci95": 0.2470788358994458,
+          "metric": "emCompleted"
+        },
+        "co2Kg": {
+          "n": 30,
+          "mean": 4.006369354166673,
+          "ci95": 2.9214950547325294,
+          "metric": "co2Kg"
+        },
+        "v2xDelivered": {
+          "n": 30,
+          "mean": -907132.2,
+          "ci95": 99393.29063727063,
+          "metric": "v2xDelivered"
+        },
+        "v2xDropped": {
+          "n": 30,
+          "mean": 48484.86666666667,
+          "ci95": 4596.064875801467,
+          "metric": "v2xDropped"
+        }
+      }
+    }
+  }
+}
