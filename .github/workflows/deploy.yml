@@ -2,29 +2,36 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
+  contents: read
   pages: write
   id-token: write
 
+# One deployment at a time; let an in-progress deploy finish rather than cancel it.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Fast gates (a few seconds). The full suite is slow (~4 min), so run it
+      # locally or in a separate workflow rather than blocking every deploy.
+      - run: npm run lint
+      - run: npx vitest run src/sim/determinism.test.js
+      # vite.config.js uses base './', so the build works under /<repo>/.
       - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
@@ -36,4 +43,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
