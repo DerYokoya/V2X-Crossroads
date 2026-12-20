@@ -138,9 +138,29 @@ export function feedView(trace, n = 12) {
 }
 
 /**
+ * Facts about the vehicle the camera is following (M6-05), read from the world
+ * it belongs to. Returns null if the vehicle is no longer in the world.
+ */
+export function followView(world, id) {
+  if (id === null || id === undefined) return null;
+  const v = world.vehicles.find((x) => x.id === id);
+  if (!v) return null;
+  return {
+    id: v.id,
+    type: v.type,
+    equipped: !!v.equipped,
+    emergency: !!v.emergency,
+    approach: v.approach,
+    movementType: v.movementType,
+    speed: v.v,
+    alert: !!v.v2xAlert && v.v2xAlert.until > world.time,
+  };
+}
+
+/**
  * Everything the HUD renders, for one frame.
  * @param {object} pair  {live, base} sessions from createPair()
- * @param {object} [extra] {fps, drawCalls, speed} measured by the app shell
+ * @param {object} [extra] {fps, drawCalls, speed, cameraMode, split, follow} from the app shell
  */
 export function hudView(pair, extra = {}) {
   const live = sessionMetrics(pair.live);

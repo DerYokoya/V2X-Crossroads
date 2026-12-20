@@ -23,7 +23,7 @@ npm run lint       # eslint
 - `src/policy/` — fixed-time and adaptive signal controllers, policy presets
 - `src/metrics/` — conflicts (collisions/TTC/PET), flow, emissions
 - `src/batch/` — experiment harness and runners
-- `src/render/` — read-only Three.js renderer: palette, materials, bloom, radial fog
+- `src/render/` — read-only Three.js renderer: palette, materials, bloom, radial fog, link arcs, camera rig
 - `src/ui/` — DOM HUD (telemetry panels, message feed, adoption slider)
 - `src/session.js` — live V2X run + same-seed shadow baseline for the HUD
 - `docs/baseline.md` — measured baseline sanity numbers
@@ -42,6 +42,15 @@ npm run lint       # eslint
 | `bloom=X` | bloom strength, `0` turns it off | 0.9 |
 | `warmup=N` | pre-run N sim seconds so the road starts busy | 0 |
 | `pr=X` | device-pixel-ratio cap (lower it on a weak GPU) | 1.5 |
+| `links=0` | start with message link arcs hidden | on |
+| `split=1` | start side by side: baseline \| V2X | off |
+
+Controls: drag to orbit, right-drag or Shift-drag to pan, wheel to zoom, click
+a car to follow it, `Esc` to release (press again for top-down), `T` top-down,
+`F` free-look (WASD to move, Q/E down/up, Shift faster), `L` message links,
+`V` side by side. Link arcs are drawn from a rate-limited sample of the real
+V2X messages (cyan = delivered, amber with a cross = dropped), so they show
+the character of the traffic, not every packet.
 
 Colours: cyan = V2X vehicle, gray = no V2X, amber = signals and warnings,
 crimson = near-miss or collision. The HUD runs a second, baseline run on the

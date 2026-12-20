@@ -182,15 +182,15 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: message feed, signal countdown, live counters, V2X vs baseline deltas, adoption slider.
 
-**M6-04. Message link arcs** `High`
+**🟢 M6-04. Message link arcs** `High` _(arcs come from the sampled message trace, not every message; dropped packets are amber and stop short with a cross)_
 
 - AC: cyan arcs show V2V and V2I links; dropped packets visibly distinct.
 
-**M6-05. Camera rig: orbit and click-to-follow** `High`
+**🟢 M6-05. Camera rig: orbit and click-to-follow** `High` _(also pan, zoom and WASD free-look; Esc releases)_
 
 - AC: orbit and free-look; clicking a car locks the camera to it via instanceId raycast; escape releases.
 
-**M6-06. Side-by-side baseline vs V2X view** `High`
+**🟢 M6-06. Side-by-side baseline vs V2X view** `High` _(two panes on the same seed with one synchronized camera; V toggles; clicking a car in either pane follows that pane's car)_
 
 - AC: two synchronized scenes (same seed) shown together, or a one-key toggle.
 

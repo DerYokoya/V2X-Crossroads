@@ -9,6 +9,7 @@ import {
   feedView,
   signalView,
   hudView,
+  followView,
   MIN_TRIPS_FOR_DELTA,
 } from './hudModel.js';
 
@@ -91,5 +92,28 @@ describe('HUD view from real runs', () => {
     );
     expect(d.collisions).toBe(view.live.collisions - view.base.collisions);
     expect(d.nearMisses).toBe(view.live.nearMisses - view.base.nearMisses);
+  });
+});
+
+describe('follow readout (M6-05)', () => {
+  const pair = createPair({ seed: 3, penetrationRate: 1, demand: 300 });
+  for (let i = 0; i < 20 * 60; i++) pair.step();
+
+  it('reports real facts about the followed vehicle', () => {
+    const v = pair.live.world.vehicles[0];
+    const f = followView(pair.live.world, v.id);
+    expect(f).toMatchObject({ id: v.id, type: v.type, approach: v.approach, equipped: true });
+    expect(f.speed).toBe(v.v);
+  });
+
+  it('is null for no selection or a vehicle that has left', () => {
+    expect(followView(pair.live.world, null)).toBeNull();
+    expect(followView(pair.live.world, 987654)).toBeNull();
+  });
+
+  it('the same id can be looked up in the baseline world (side by side)', () => {
+    const v = pair.base.world.vehicles[0];
+    const f = followView(pair.base.world, v.id);
+    expect(f.equipped).toBe(false); // baseline has no V2X radios
   });
 });

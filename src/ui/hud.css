@@ -88,3 +88,28 @@ input[type=range] { width: 100%; margin: 0; accent-color: var(--cyan); }
   .col-right .feed-panel, .col-left .counters-panel { display: none; }
   .col-left { width: 250px; }
 }
+
+/* toggles, buttons, camera help (M6-04/05/06) */
+.toggle { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; cursor: pointer; }
+.toggle input { accent-color: var(--cyan); margin: 0; }
+kbd { margin-left: auto; font: 10px var(--mono); color: var(--dim); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+.btn { background: #1b2028; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; font: inherit; cursor: pointer; }
+.btn:hover { border-color: var(--cyan); }
+.cam-row { align-items: center; margin: 9px 0 4px; }
+
+.follow { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); text-align: center; white-space: nowrap; }
+.follow .dim { font-size: 10.5px; margin-top: 2px; }
+
+/* side by side: two canvases, labels above each, right column moves to the bottom centre */
+.pane-label { position: absolute; top: 14px; padding: 4px 12px; border-radius: 999px; font-size: 11px; letter-spacing: 0.1em;
+  background: var(--panel); border: 1px solid var(--line); }
+.pane-left { right: calc(50% + 14px); color: var(--dim); }
+.pane-right { left: calc(50% + 14px); color: var(--cyan); border-color: rgba(34, 211, 238, 0.4); }
+.split .col-right { top: auto; bottom: 14px; right: auto; left: 50%; transform: translateX(-50%); width: 360px; }
+.split .feed-panel, .split .counters-panel, .split .legend { display: none; }
+.split .col-left { top: 52px; }
+.split .follow { bottom: auto; top: 52px; }
+
+#scene-b { display: none; position: fixed; left: 0; top: 0; width: 50%; height: 100%; }
+body.split #scene-b { display: block; }
+body.split #scene { left: 50%; width: 50%; box-shadow: -1px 0 0 var(--line); }

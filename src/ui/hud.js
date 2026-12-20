@@ -50,8 +50,11 @@ const DELTA_LABELS = {
  * @param {{penetration: number, bloom: number}} o.initial penetration 0..1
  * @param {(fraction: number) => void} o.onPenetration called when the slider is released
  * @param {(strength: number) => void} o.onBloom called while the bloom slider moves
+ * @param {(on: boolean) => void} o.onLinks message-link arcs toggled
+ * @param {(on: boolean) => void} o.onSplit side-by-side view toggled
+ * @param {() => void} o.onTop 'top-down view' pressed
  */
-export function createHud({ root, initial, onPenetration, onBloom }) {
+export function createHud({ root, initial, onPenetration, onBloom, onLinks, onSplit, onTop }) {
   const left = el('div', 'col col-left');
   const right = el('div', 'col col-right');
 
@@ -177,7 +180,30 @@ export function createHud({ root, initial, onPenetration, onBloom }) {
     setText(bloomLabel, Number(bloom.value).toFixed(1));
     onBloom(Number(bloom.value));
   });
-  controls.root.append(adoptRow, bloomRow);
+  // View toggles (M6-04, M6-06) and camera help (M6-05).
+  function toggleRow(label, key, checked, onChange) {
+    const row = el('label', 'toggle');
+    const box = el('input');
+    box.type = 'checkbox';
+    box.checked = checked;
+    box.addEventListener('change', () => onChange(box.checked));
+    row.append(box, el('span', '', label), el('kbd', '', key));
+    return { row, box };
+  }
+  const linksToggle = toggleRow('Message links', 'L', initial.links, (on) => onLinks(on));
+  const splitToggle = toggleRow('Side by side: baseline | V2X', 'V', initial.split, (on) => onSplit(on));
+  const topButton = el('button', 'btn', 'Top-down view');
+  topButton.type = 'button';
+  topButton.addEventListener('click', () => onTop());
+  const modeLabel = el('span', 'dim num', 'top-down');
+  const camRow = el('div', 'row cam-row');
+  camRow.append(topButton, modeLabel);
+  const help = el(
+    'div',
+    'note',
+    'Drag: orbit · right-drag or Shift: pan · wheel: zoom · click a car: follow it · Esc: release · F: free-look (WASD, Q/E)',
+  );
+  controls.root.append(adoptRow, bloomRow, linksToggle.row, splitToggle.row, camRow, help);
 
   right.append(deltas.root, feed.root, controls.root);
 
@@ -188,6 +214,8 @@ export function createHud({ root, initial, onPenetration, onBloom }) {
     ['#626872', 'no V2X'],
     ['#fbbf24', 'signal / warning'],
     ['#f43f5e', 'near-miss / collision'],
+    ['#22d3ee', 'message link (sampled)'],
+    ['#fbbf24', 'dropped packet ✕'],
   ]) {
     const item = el('span');
     const dot = el('i');
@@ -196,11 +224,46 @@ export function createHud({ root, initial, onPenetration, onBloom }) {
     legend.append(item);
   }
 
-  root.append(left, right, legend);
+  // ---- follow panel (bottom centre) and pane labels (side by side) ----
+  const followPanel = el('section', 'panel follow');
+  const followText = el('div', 'num', '');
+  const followHint = el('div', 'dim', 'Esc releases');
+  followPanel.append(followText, followHint);
+  followPanel.style.display = 'none';
+
+  const labelBase = el('div', 'pane-label pane-left', '');
+  const labelLive = el('div', 'pane-label pane-right', '');
+  labelBase.style.display = 'none';
+  labelLive.style.display = 'none';
+
+  root.append(left, right, legend, followPanel, labelBase, labelLive);
 
   return {
+    /** Reflect a toggle changed elsewhere (keyboard). */
+    setToggle(name, on) {
+      (name === 'links' ? linksToggle : splitToggle).box.checked = on;
+    },
     update(view) {
       const { live, base, deltas: d, network, signal } = view;
+
+      // camera mode, follow readout, side-by-side labels
+      setText(modeLabel, view.cameraMode ?? 'top-down');
+      const f = view.follow;
+      if (f) {
+        const radio = f.emergency ? 'emergency' : f.equipped ? 'V2X' : 'no V2X';
+        setText(
+          followText,
+          `Following #${f.id} · ${f.type} · ${radio}${f.alert ? ' · COLLISION ALERT' : ''} · ` +
+            `${f.approach} ${f.movementType} · ${(f.speed * 3.6).toFixed(0)} km/h`,
+        );
+        setClass(followText, `num ${f.alert ? 'amber' : f.equipped ? 'cyan' : ''}`);
+      }
+      followPanel.style.display = f ? '' : 'none';
+      root.classList.toggle('split', !!view.split);
+      labelBase.style.display = view.split ? '' : 'none';
+      labelLive.style.display = view.split ? '' : 'none';
+      setText(labelBase, 'BASELINE · no V2X');
+      setText(labelLive, `V2X · ${Math.round(view.penetrationRate * 100)}% adoption`);
 
       setText(
         status,

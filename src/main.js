@@ -2,8 +2,12 @@ import { createPair } from './session.js';
 import { startLoop } from './loop.js';
 import { createRenderer } from './render/renderer.js';
 import { BLOOM_DEFAULTS } from './render/postfx.js';
+import { createArcLayer } from './render/arcLayer.js';
+import { createCameraRig } from './render/cameraRig.js';
+import { vehiclePose } from './agents/vehicle.js';
 import { createHud } from './ui/hud.js';
-import { hudView } from './ui/hudModel.js';
+import { bindControls } from './ui/controls.js';
+import { hudView, followView } from './ui/hudModel.js';
 import { V2X, DEMAND, TICKS_PER_SECOND } from './sim/config.js';
 
 // URL parameters (all optional):
@@ -16,6 +20,8 @@ import { V2X, DEMAND, TICKS_PER_SECOND } from './sim/config.js';
 //               applies to every restart too. Handy for screenshots and video.
 //   bloom=X     bloom strength, 0 turns bloom off (default 0.9)
 //   pr=X        device-pixel-ratio cap (default 1.5)
+//   links=0     start with message link arcs hidden (L toggles)
+//   split=1     start side by side: baseline | V2X (V toggles)
 const params = new URLSearchParams(window.location.search);
 const num = (key, fallback) => {
   const v = Number.parseFloat(params.get(key) ?? '');
@@ -29,6 +35,7 @@ const policy = params.get('policy') === 'v2x-adaptive' ? 'v2x-adaptive' : 'v2x';
 const warmupSeconds = Math.max(0, num('warmup', 0));
 const initialPenetration = Math.min(1, Math.max(0, num('pen', V2X.penetrationRate * 100) / 100));
 const initialBloom = Math.max(0, num('bloom', BLOOM_DEFAULTS.strength));
+const pixelRatioCap = num('pr', 1.5);
 
 // A live V2X run plus a shadow baseline on the same seed, stepped in lockstep.
 const makePair = (penetrationRate) => {
@@ -38,23 +45,85 @@ const makePair = (penetrationRate) => {
 };
 let pair = makePair(initialPenetration);
 
+const canvasLive = document.getElementById('scene');
+const canvasBase = document.getElementById('scene-b');
+
 const renderer = createRenderer({
   world: pair.world,
-  canvas: document.getElementById('scene'),
+  canvas: canvasLive,
   bloom: { strength: initialBloom },
-  pixelRatioCap: num('pr', 1.5),
+  pixelRatioCap,
 });
+let rendererBase = null; // created the first time side-by-side is switched on
+const arcs = createArcLayer({ scene: renderer.scene });
+
+let linksOn = params.get('links') !== '0';
+let splitOn = false;
+
+// ---- camera rig and controls (M6-05) ----
+const rig = createCameraRig({
+  camera: renderer.camera,
+  applyTop: () => renderer.frameTop(),
+  onManual: (on) => renderer.setManualCamera(on),
+});
+
+/** Where a vehicle is right now, for the follow camera. Null once it has left. */
+function resolveVehicle(id, source) {
+  const w = source === 'base' ? pair.base.world : pair.live.world;
+  const v = w.vehicles.find((x) => x.id === id);
+  if (!v) return null;
+  const p = vehiclePose(w.network, v);
+  return { x: p.x, y: p.y, heading: p.heading };
+}
+
+function setLinks(on) {
+  linksOn = on;
+  hud.setToggle('links', on);
+}
+
+// ---- side by side (M6-06) ----
+function setSplit(on) {
+  splitOn = on;
+  document.body.classList.toggle('split', on);
+  if (on && !rendererBase) {
+    rendererBase = createRenderer({
+      world: pair.base.world,
+      canvas: canvasBase,
+      bloom: { strength: renderer.getBloom().strength },
+      pixelRatioCap,
+    });
+    controls.addTarget({ canvas: canvasBase, renderer: rendererBase, source: 'base' });
+  }
+  if (!on && rendererBase) rendererBase.releaseCameraSync();
+  // The canvases just changed size; both panes re-fit before the next frame.
+  renderer.resize();
+  rendererBase?.resize();
+  hud.setToggle('split', on);
+}
 
 const hud = createHud({
   root: document.getElementById('hud-root'),
-  initial: { penetration: initialPenetration, bloom: initialBloom },
+  initial: { penetration: initialPenetration, bloom: initialBloom, links: linksOn, split: params.get('split') === '1' },
   // Equipment is decided at spawn, so a new adoption rate means a fresh run
   // (same seed, so the traffic is identical and only the radios change).
   onPenetration: (fraction) => {
     pair = makePair(fraction);
   },
-  onBloom: (strength) => renderer.setBloom({ strength }),
+  onBloom: (strength) => {
+    renderer.setBloom({ strength });
+    rendererBase?.setBloom({ strength });
+  },
+  onLinks: setLinks,
+  onSplit: setSplit,
+  onTop: () => rig.setTop(),
 });
+
+const controls = bindControls({
+  rig,
+  actions: { toggleLinks: () => setLinks(!linksOn), toggleSplit: () => setSplit(!splitOn) },
+});
+controls.addTarget({ canvas: canvasLive, renderer, source: 'live' });
+if (params.get('split') === '1') setSplit(true);
 
 // The loop drives one engine-shaped object; it forwards to the current pair
 // so restarting swaps the pair without touching the loop.
@@ -75,19 +144,43 @@ let fps = 0;
 startLoop({
   engine,
   speed,
-  onFrame(world) {
+  onFrame() {
     const now = performance.now();
+    const dt = lastFrame === null ? 0 : Math.min(0.1, (now - lastFrame) / 1000);
     if (lastFrame !== null) {
       const inst = 1000 / Math.max(1, now - lastFrame);
       fps = fps === 0 ? inst : fps * 0.92 + inst * 0.08; // smoothed
     }
     lastFrame = now;
 
-    renderer.render(world, { conflictIds: pair.live.conflictIds() });
+    controls.update(dt);
+    rig.update(dt, resolveVehicle);
+    const followId = rig.followId;
+    const followSource = rig.followSource;
+
+    arcs.update(pair.live.world, linksOn);
+    renderer.render(pair.live.world, {
+      conflictIds: pair.live.conflictIds(),
+      followId: followSource === 'live' ? followId : null,
+    });
+    if (splitOn && rendererBase) {
+      rendererBase.syncCameraFrom(renderer);
+      rendererBase.render(pair.base.world, { followId: followSource === 'base' ? followId : null });
+    }
 
     if (now - lastHud >= HUD_INTERVAL_MS) {
       lastHud = now;
-      hud.update(hudView(pair, { fps, drawCalls: renderer.stats().drawCalls, speed }));
+      const followWorld = followSource === 'base' ? pair.base.world : pair.live.world;
+      hud.update(
+        hudView(pair, {
+          fps,
+          drawCalls: renderer.stats().drawCalls + (splitOn && rendererBase ? rendererBase.stats().drawCalls : 0),
+          speed,
+          cameraMode: rig.mode === 'top' ? 'top-down' : rig.mode,
+          split: splitOn,
+          follow: followView(followWorld, followId),
+        }),
+      );
     }
   },
 });
