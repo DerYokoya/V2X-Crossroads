@@ -1,51 +1,52 @@
 
 ### E1
 
-| condition | arm | delay s | throughput /h | stops/veh | TTC | PET | coll | verdict (delay) |
-|---|---|---|---|---|---|---|---|---|
-| dem 200 | v2x pen=1 | 2.89±0.89 | -0±6 | 0.22±0.06 | 194±38 | -7.9±1.9 | 0.06±0.08 | hurts |
-| dem 200 | v2x-adaptive pen=1 | 3.38±0.79 | -1±5 | 0.24±0.06 | 205±35 | -8.8±2.1 | 0.21±0.11 | hurts |
+| condition | arm | delay s | throughput /h | stops/veh | TTC | PET | coll | ped | verdict (delay) |
+|---|---|---|---|---|---|---|---|---|---|
+| dem 200 | v2x pen=1 | -1.84±0.66 | 2±5 | 0.05±0.05 | 3±30 | -10.5±1.8 | 0.04±0.06 | -14.4±1.6 | helps |
+| dem 200 | v2x-adaptive pen=1 | -1.24±0.71 | 3±5 | 0.09±0.06 | 24±33 | -10.8±2.0 | 0.03±0.07 | -13.6±1.5 | helps |
+| dem 200, no peds | v2x pen=1 | -2.53±0.62 | 4±5 | -0.07±0.05 | -10±28 | -10.1±1.8 | 0.06±0.08 | 0.0±0.0 | helps |
 
 ### E2
 
-| condition | arm | delay s | throughput /h | stops/veh | TTC | PET | coll | verdict (delay) |
-|---|---|---|---|---|---|---|---|---|
-| dem 200 | pen=0.25 | 0.85±0.46 | -0±1 | 0.06±0.03 | 17±13 | -1.1±1.4 | 0.08±0.08 | hurts |
-| dem 200 | pen=0.5 | 1.51±0.54 | -2±4 | 0.13±0.04 | 59±21 | -1.8±1.7 | 0.06±0.08 | hurts |
-| dem 200 | pen=0.75 | 1.96±0.74 | 0±4 | 0.15±0.05 | 113±26 | -4.6±1.9 | 0.16±0.10 | hurts |
-| dem 200 | pen=1 | 2.84±0.90 | -0±6 | 0.21±0.06 | 192±38 | -8.0±1.9 | 0.05±0.09 | hurts |
+| condition | arm | delay s | throughput /h | stops/veh | TTC | PET | coll | ped | verdict (delay) |
+|---|---|---|---|---|---|---|---|---|---|
+| dem 200 | pen=0.25 | -0.44±0.52 | 1±2 | 0.03±0.03 | -16±15 | -1.3±1.4 | -0.02±0.03 | -2.9±1.7 | neutral |
+| dem 200 | pen=0.5 | -0.76±0.61 | 1±3 | 0.05±0.04 | -11±21 | -3.5±1.5 | 0.01±0.05 | -6.1±1.6 | helps |
+| dem 200 | pen=0.75 | -1.05±0.67 | 2±4 | 0.09±0.05 | 4±30 | -7.1±1.7 | 0.03±0.07 | -9.6±1.6 | helps |
+| dem 200 | pen=1 | -1.88±0.71 | 2±5 | 0.04±0.05 | 3±30 | -10.4±1.7 | 0.03±0.07 | -13.7±1.8 | helps |
 
 ### E3
 
-| condition | arm | delay s | throughput /h | stops/veh | TTC | PET | coll | verdict (delay) |
-|---|---|---|---|---|---|---|---|---|
-| ch {"latency":0,"jitter":0,"lossRate":0} | v2x pen=1 vs baseline | 3.33±1.59 | -3±8 | 0.25±0.11 | 190±61 | -6.8±3.9 | 0.20±0.18 | hurts |
-| ch {} | v2x pen=1 vs baseline | 3.42±2.17 | -1±9 | 0.26±0.14 | 202±84 | -7.6±4.2 | 0.03±0.12 | hurts |
-| ch {"lossRate":0.3} | v2x pen=1 vs baseline | 3.09±1.55 | 2±8 | 0.41±0.11 | 193±71 | -5.6±3.8 | 0.13±0.16 | hurts |
-| ch {"latency":0.5,"jitter":0.2} | v2x pen=1 vs baseline | 6.90±1.47 | -6±7 | 0.41±0.10 | 144±55 | 1.0±3.3 | 0.03±0.12 | hurts |
-| ch {"range":80} | v2x pen=1 vs baseline | 1.88±1.42 | -1±10 | 0.19±0.09 | 136±66 | -4.4±3.7 | 0.17±0.17 | hurts |
+| condition | arm | delay s | throughput /h | stops/veh | TTC | PET | coll | ped | verdict (delay) |
+|---|---|---|---|---|---|---|---|---|---|
+| ch {"latency":0,"jitter":0,"lossRate":0} | v2x pen=1 vs baseline | -2.12±1.46 | 2±8 | -0.08±0.10 | -5±54 | -8.9±3.8 | 0.23±0.21 | -0.5±5.7 | helps |
+| ch {} | v2x pen=1 vs baseline | -1.50±1.48 | 3±9 | 0.10±0.11 | 14±63 | -10.0±3.7 | 0.10±0.15 | 2.6±5.3 | helps |
+| ch {"lossRate":0.3} | v2x pen=1 vs baseline | -1.30±1.19 | 5±9 | 0.34±0.10 | 16±57 | -5.8±3.9 | 0.00±0.10 | 8.1±5.9 | helps |
+| ch {"latency":0.5,"jitter":0.2} | v2x pen=1 vs baseline | 2.39±1.56 | -3±4 | 1.55±0.12 | 23±35 | -1.5±2.9 | -0.03±0.07 | 5.1±5.7 | hurts |
+| ch {"range":80} | v2x pen=1 vs baseline | -2.14±1.00 | 1±6 | 0.05±0.09 | -20±53 | -9.8±3.8 | 0.13±0.23 | 1.9±5.7 | helps |
 
 ### E4
 
-| condition | arm | delay s | throughput /h | stops/veh | TTC | PET | coll | verdict (delay) |
-|---|---|---|---|---|---|---|---|---|
-| dem 50 | v2x pen=1 | 1.37±0.33 | -0±0 | 0.19±0.04 | 5±3 | 0.1±0.6 | 0.00±0.00 | hurts |
-| dem 100 | v2x pen=1 | 1.98±0.49 | -0±4 | 0.21±0.05 | 24±7 | -1.4±1.6 | 0.00±0.00 | hurts |
-| dem 150 | v2x pen=1 | 1.75±0.46 | -2±3 | 0.14±0.05 | 65±17 | -3.0±2.1 | 0.13±0.16 | hurts |
-| dem 200 | v2x pen=1 | 3.42±2.17 | -1±9 | 0.26±0.14 | 202±84 | -7.6±4.2 | 0.03±0.12 | hurts |
-| dem 250 | v2x pen=1 | 3.74±6.34 | 6±13 | 0.25±0.25 | 327±348 | -15.4±4.7 | 0.20±0.18 | neutral |
+| condition | arm | delay s | throughput /h | stops/veh | TTC | PET | coll | ped | verdict (delay) |
+|---|---|---|---|---|---|---|---|---|---|
+| dem 50 | v2x pen=1 | 0.14±0.11 | -0±0 | 0.12±0.03 | -1±2 | -0.3±0.6 | 0.00±0.00 | -2.0±1.0 | hurts |
+| dem 100 | v2x pen=1 | 0.17±0.28 | -0±4 | 0.11±0.05 | -7±6 | -2.7±1.2 | 0.03±0.07 | -3.8±1.8 | neutral |
+| dem 150 | v2x pen=1 | -0.38±0.38 | 0±4 | 0.07±0.06 | -8±15 | -4.0±1.8 | -0.03±0.07 | -8.7±2.0 | neutral |
+| dem 200 | v2x pen=1 | -1.50±1.48 | 3±9 | 0.10±0.11 | 14±63 | -10.0±3.7 | 0.10±0.15 | -13.2±2.8 | helps |
+| dem 250 | v2x pen=1 | -9.29±6.12 | 18±11 | 0.00±0.26 | -103±373 | -15.1±4.3 | 0.20±0.21 | -23.6±4.7 | helps |
 
 ### E5
 
-| condition | arm | delay s | throughput /h | stops/veh | TTC | PET | coll | verdict (delay) |
-|---|---|---|---|---|---|---|---|---|
-| ch {"occlusion":true} | pen=1 vs pen=0 | 3.28±2.20 | -0±9 | 0.24±0.15 | 196±84 | -8.0±4.3 | 0.00±0.17 | hurts |
-| ch {"occlusion":false} | pen=1 vs pen=0 | 12.11±2.58 | -2±10 | 0.73±0.13 | 416±84 | -7.6±4.5 | 0.13±0.23 | hurts |
+| condition | arm | delay s | throughput /h | stops/veh | TTC | PET | coll | ped | verdict (delay) |
+|---|---|---|---|---|---|---|---|---|---|
+| ch {"occlusion":true} | pen=1 vs pen=0 | -1.56±1.54 | 4±8 | 0.08±0.11 | 14±63 | -11.0±3.5 | 0.10±0.15 | -11.7±3.6 | helps |
+| ch {"occlusion":false} | pen=1 vs pen=0 | -1.89±1.23 | 2±7 | 0.06±0.09 | -4±58 | -10.6±3.3 | 0.00±0.10 | -14.7±2.7 | helps |
 
 ### E6
 
-| condition | arm | delay s | throughput /h | stops/veh | TTC | PET | coll | verdict (delay) |
-|---|---|---|---|---|---|---|---|---|
-| em 20/h/approach | v2x (yield only) | 0.31±2.96 | -5±13 | 0.07±0.16 | 161±120 | -9.6±3.9 | 0.20±0.15 | neutral |
-| em 20/h/approach | adaptive, no preemption | 0.31±2.66 | -5±14 | 0.05±0.16 | 138±128 | -9.6±3.8 | 0.17±0.14 | neutral |
-| em 20/h/approach | adaptive + preemption | 12.24±6.36 | -11±10 | 0.68±0.31 | 451±184 | -12.9±3.8 | 0.10±0.15 | hurts |
+| condition | arm | delay s | throughput /h | stops/veh | TTC | PET | coll | ped | verdict (delay) |
+|---|---|---|---|---|---|---|---|---|---|
+| em 20/h/approach | v2x (yield only) | -4.65±2.03 | 2±8 | -0.02±0.11 | -28±72 | -10.6±3.0 | 0.03±0.12 | -18.3±2.8 | helps |
+| em 20/h/approach | adaptive, no preemption | -5.42±2.15 | -2±12 | -0.04±0.14 | -60±98 | -9.0±3.9 | 0.00±0.10 | -18.1±3.6 | helps |
+| em 20/h/approach | adaptive + preemption | 2.82±4.14 | -1±12 | 0.38±0.20 | 167±139 | -13.4±3.7 | 0.07±0.17 | -12.6±2.9 | neutral |

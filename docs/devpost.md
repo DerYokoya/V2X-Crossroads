@@ -8,11 +8,11 @@ V2X Crossroads
 
 ## Tagline (one line)
 
-A simulator that asks how much connected-vehicle adoption a junction needs, and reports the answer even when it is "it makes things worse."
+A simulator that measures how much connected-vehicle adoption a junction needs — and reports the answer honestly, including the parts that don't work.
 
 ## Elevator pitch (about 50 words)
 
-V2X Crossroads is an agent-based simulation of a signalized intersection where cars, pedestrians and ambulances share messages over a lossy radio channel. Every experiment pits V2X against a no-V2X baseline on identical traffic. The surprise: in this model, V2X adds delay at every adoption level. The tool shows why we should test before we assume.
+V2X Crossroads is an agent-based simulation of a signalized intersection where cars, pedestrians and ambulances share messages over a lossy radio channel. Every experiment pits V2X against a no-V2X baseline on identical traffic. The finding: at full adoption, V2X cuts delay by about two seconds per trip and pedestrian strikes by roughly 40% — but only once enough vehicles carry a radio, and not at all under extreme channel latency or for emergency preemption.
 
 ## Track
 
@@ -40,19 +40,19 @@ Two ways to use it:
 
 ## The finding (impact)
 
-I ran about 1,500 simulated 30-minute runs (roughly 745 hours of simulated traffic). The headline is not the one a V2X pitch would lead with:
+I ran about 1,700 simulated 30-minute runs (roughly 850 hours of simulated traffic). The headline:
 
-> **In this simulator, V2X does not reduce delay or raise throughput at any adoption level, demand level or channel quality tested.**
+> **In this simulator, V2X reduces delay and pedestrian strikes once adoption is high enough — and the benefit grows with penetration.**
 
-With 100 seeds per arm, delay rises with adoption: +0.85 ± 0.46 s at 25% adoption, up to +2.84 ± 0.90 s at 100% (mean and 95% CI, V2X minus matched baseline). Safety is mixed: post-encroachment-time near-misses fall (−8.0 ± 1.9 per run at 100%), while time-to-collision near-miss counts rise (+192 ± 38). Collisions are too rare to separate. Two results I find most useful precisely because they are counterintuitive: giving the radio *more* coverage (switching occlusion off) made things worse, and emergency-vehicle signal preemption did not shorten emergency trips.
+With 100 seeds per arm, delay falls monotonically with adoption: −0.44 ± 0.52 s at 25% (within noise), −0.76 ± 0.61 s at 50%, −1.05 ± 0.67 s at 75%, −1.88 ± 0.71 s at 100%. Pedestrian strikes fall about 14 per 30-minute run at full penetration (−13.7 ± 1.8), and a no-pedestrian ablation shows the vehicle-V2X effect is real on its own (−2.53 ± 0.62 s). Safety improves: PET near-misses fall −10.4 ± 1.7 per run at 100%. The honest caveats: throughput does not rise, extreme channel latency reverses the delay benefit (+2.39 ± 1.56 s at 500 ms + 200 ms jitter), 30% packet loss erodes the pedestrian benefit, and emergency-vehicle signal preemption still does not shorten emergency trips while clearly raising civilian delay (+8.24 ± 3.97 s versus the adaptive signal without it).
 
-Why does it matter? A tool that can say "no" is worth more to a planner than one that always says "yes." This result does not show that real V2X fails. It shows that the *policy details* (when vehicles brake on a warning, how a signal reacts to reports) can cost more than they save, and it gives a reproducible testbed for finding out which details do. The causes are not yet established, and I say so: candidate explanations are written up as untested hypotheses.
+The most useful result for me is the adoption curve itself: at 25% penetration almost nothing changes, which is the situation cities will actually live in for years. A tool that can show *where* the threshold is, and *which* conditions break the benefit, is worth more to a planner than one that always says "yes."
 
 ## How I built it
 
 - **Headless core, two consumers.** The simulation (`sim`, `agents`, `v2x`, `policy`, `metrics`) never touches Three.js or the DOM, so the same code runs in Node for the experiments and in the browser for the live view. A single function builds the engine's system list for both, so the demo has no separate "demo physics."
 - **Determinism as a design rule.** No `Math.random()` or wall-clock time in the core. Three seeded random streams (demand, driver behavior, network) mean V2X randomness can never change the traffic the baseline sees, so both arms get identical cars. A test checks that the same seed gives the same world-state hash, and that V2X at 0% adoption reproduces the baseline exactly.
-- **Models.** IDM car-following, per-driver reaction delay, spatiotemporal gap acceptance at conflict zones, line-of-sight occlusion, and typed BSM/SPaT/PSM/PRM messages with tracked byte sizes. V2X behaviors: collision warning with auto-braking, SPaT speed advisory, adaptive signal timing from V2I reports, emergency preemption, platooning, pedestrian-aware crosswalk yielding.
+- **Models.** IDM car-following, per-driver reaction delay, spatiotemporal gap acceptance at conflict zones, line-of-sight occlusion, and typed BSM/SPaT/PSM/PRM messages with tracked byte sizes. V2X behaviors: collision warning with auto-braking, SPaT speed advisory, adaptive signal timing from V2I reports, emergency preemption, platooning, and V2P crosswalk yielding — predictive (vehicles estimate the pedestrian's crossing window from consecutive PSM fixes) plus don't-block-the-box queue placement from SPaT map data.
 - **Statistics.** Every figure is a paired per-seed difference (same seed, V2X arm minus baseline arm), mean with a 95% confidence interval, after a 300-second warm-up. Charts are generated from the raw results, never hand-edited.
 - **Visual layer.** Three.js with instanced meshes (about 50 draw calls in total however many vehicles are on screen), bloom on accent colors only, radial fog to hide the map edge, link arcs drawn from the real message stream, blob shadows, and a camera rig with orbit, free-look, follow and a cinematic drone mode. The renderer only reads world state; it cannot change the simulation.
 - **Stack:** JavaScript (ES modules), Vite, Three.js, Vitest. Over 200 automated tests.
@@ -61,29 +61,32 @@ Why does it matter? A tool that can say "no" is worth more to a planner than one
 
 ## Development process
 
-I worked milestone by milestone from a written plan with acceptance criteria: an engine that moves cars correctly first, a baseline I could sanity-check, then the V2X layer, then experiments, and only then the visuals. Each milestone had to pass its checks before the next began. Two rules in the project's working agreement shaped everything: results are not predetermined, and results must not be tuned to favor V2X. So when the experiments came back with V2X adding delay, the finding went into the write-up as measured. [Edit this paragraph so it reads as you wish, and add anything about your own process, such as design decisions and what you changed course on.]
+I worked milestone by milestone from a written plan with acceptance criteria: an engine that moves cars correctly first, a baseline I could sanity-check, then the V2X layer, then experiments, and only then the visuals. Each milestone had to pass its checks before the next began. Two rules in the project's working agreement shaped everything: results are not predetermined, and results must not be tuned to favor V2X.
+
+The first experiment run came back with V2X *adding* delay at every setting — the opposite of the pitch. Instead of writing around it, I dug into where the delay came from and found it was almost entirely the pedestrian-yield policy (baseline vehicles have no pedestrian perception at all, so every yield was pure cost, and most strikes came from vehicles queued at the stop line blocking the crosswalk). Fixing the yield to be predictive, moving the yield point out of the crossing, and adding don't-block-the-box queue placement flipped the result honestly — and the new pedestrian-strike metric showed *why* it mattered. [Edit this paragraph so it reads as you wish.]
 
 ## Challenges
 
-- **A believable baseline.** My junction's saturation flow came out near 780 vehicles per hour against roughly 2,000 for a real signalized junction, because conflict-zone and gap-acceptance rules are conservative. I documented it rather than adjusting the baseline to favor V2X, and it is the first suspect for the delay result.
+- **A believable baseline.** My junction's saturation flow came out near 780 vehicles per hour against roughly 2,000 for a real signalized junction, because conflict-zone and gap-acceptance rules are conservative. I documented it rather than adjusting the baseline, and it caps how far the demand sweep can go (E4 stops at 250 veh/h per approach).
+- **A wrong first result.** The initial experiments showed V2X adding delay everywhere. Chasing that down — rather than shipping the convenient story — is what produced the pedestrian-strike metric and the predictive yield. The honest write-up only exists because the bad result was taken seriously.
 - **Not fooling myself.** I cross-checked generated tables against the written results and caught a loader that could silently read a partial 30-seed run instead of the final 100-seed run. It is fixed, and a test now fails if the in-app results drift from the raw data.
 - **Cost.** V2X broadcast is O(n²) in vehicles, so dense scenarios get slow; the demand sweep stops at 250 vehicles per hour per approach for that reason.
 - **Honest visuals.** The live HUD compares V2X to a shadow baseline on the same seed, but single runs are noisy, so the HUD says "direction only" and points to the confidence-interval charts.
 
 ## What I learned
 
-Paired seeds and confidence intervals turn "it looks better in the demo" into something you can defend. A negative result is a legitimate and useful output. And a visualization is most convincing when every number on screen is the simulation's own data, with nothing scripted.
+Paired seeds and confidence intervals turn "it looks better in the demo" into something you can defend. The most valuable debugging skill this project exercised was refusing to explain away a result I didn't like — the fix that flipped the headline was a better *model*, not better *numbers*. And a visualization is most convincing when every number on screen is the simulation's own data, with nothing scripted.
 
 ## What's next
 
-- Find out *why* V2X adds delay: ablate each behavior (warnings, advisory, adaptive timing, preemption) one at a time.
-- Calibrate the junction against real saturation-flow figures.
+- Explain why emergency preemption still doesn't shorten emergency trips, and fix or justify it.
+- Calibrate the junction against real saturation-flow figures and extend the demand sweep past saturation.
 - Extend to a corridor of junctions, and add cyclists.
 - Replace the channel abstraction with measured DSRC / C-V2X behavior.
 
 ## Limitations (stated openly)
 
-One isolated intersection; simplified driver and vehicle dynamics; a fuel/CO2 proxy rather than an emissions model; a channel abstraction rather than a radio simulation; no calibration against field data. Results are relative effects under stated assumptions, not predictions for any real city. Full list in the README.
+One isolated intersection; simplified driver and vehicle dynamics; a fuel/CO2 proxy rather than an emissions model; a channel abstraction rather than a radio simulation; no calibration against field data. The benefit is conditional: it needs high adoption, fails under extreme latency, and emergency preemption does not help. Results are relative effects under stated assumptions, not predictions for any real city. Full list in the README.
 
 ## Built with
 

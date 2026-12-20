@@ -42,19 +42,19 @@ describe('chart series (M6-09)', () => {
     expect(s.seeds).toBe(100);
   });
 
-  it('shows the real finding: V2X delay rises with adoption and is clearly worse at every point', () => {
+  it('shows the real finding: V2X delay falls with adoption and is clearly better at high penetration', () => {
     const s = chartSeries('e2', 'avgDelaySeconds');
     const real = s.points.filter((p) => !p.reference);
-    for (let i = 1; i < real.length; i++) expect(real[i].mean).toBeGreaterThan(real[i - 1].mean);
-    expect(real.every((p) => p.tone === 'bad')).toBe(true);
-    expect(takeaway(s)).toContain('clearly worse at every point');
+    for (let i = 1; i < real.length; i++) expect(real[i].mean).toBeLessThan(real[i - 1].mean);
+    expect(real.map((p) => p.tone)).toEqual(['neutral', 'good', 'good', 'good']);
+    expect(takeaway(s)).toContain('better');
   });
 
-  it('safety metrics are mixed, and the takeaway says so rather than a blanket verdict', () => {
+  it('safety improves with adoption, and the takeaway reflects it', () => {
     const pet = chartSeries('e2', 'petNearMisses');
     expect(pet.points.at(-1).tone).toBe('good'); // PET falls at 100%
     const ttc = chartSeries('e2', 'ttcNearMisses');
-    expect(ttc.points.at(-1).tone).toBe('bad'); // TTC rises at 100%
+    expect(ttc.points.at(-1).tone).toBe('neutral'); // TTC is flat at 100%
     expect(takeaway(pet)).toMatch(/PET near-misses/);
   });
 
@@ -62,7 +62,7 @@ describe('chart series (M6-09)', () => {
     const s = chartSeries('e4', 'avgDelaySeconds');
     expect(s.points.map((p) => p.label)).toEqual(['50', '100', '150', '200', '250']);
     expect(s.points.some((p) => p.reference)).toBe(false);
-    expect(s.points.at(-1).tone).toBe('neutral'); // 250: CI spans zero
+    expect(s.points.at(-1).tone).toBe('good'); // 250: largest benefit, CI excludes zero
   });
 
   it('every menu metric has data for every row', () => {
@@ -104,6 +104,6 @@ describe('overview table', () => {
     const total = Object.values(RESULTS.experiments).reduce((n, e) => n + e.rows.length, 0);
     expect(rows.length).toBe(total);
     const e5 = rows.filter((r) => r.experiment === 'E5');
-    expect(e5.every((r) => r.delay.tone === 'bad')).toBe(true);
+    expect(e5.every((r) => r.delay.tone === 'good')).toBe(true);
   });
 });

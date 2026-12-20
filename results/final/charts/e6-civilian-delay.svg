@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="192" font-family="monospace" font-size="12">
 <rect width="900" height="192" fill="#fff"/>
 <text x="450" y="20" text-anchor="middle" font-size="15" font-weight="bold">E6: overall delay effect vs baseline (civilian side effects)</text>
-<line x1="406.6147363487747" y1="36" x2="406.6147363487747" y2="152" stroke="#999" stroke-dasharray="4"/>
-<text x="406.6147363487747" y="168" text-anchor="middle" fill="#555">0 = no effect (negative = V2X better)</text>
+<line x1="594.9825706875027" y1="36" x2="594.9825706875027" y2="152" stroke="#999" stroke-dasharray="4"/>
+<text x="594.9825706875027" y="168" text-anchor="middle" fill="#555">0 = no effect (negative = V2X better)</text>
 <text x="450" y="186" text-anchor="middle" fill="#333">delay difference (s)</text>
 <text x="290" y="60" text-anchor="end" fill="#333">v2x (yield only)</text>
-<line x1="347.5" y1="56" x2="479.78344764052207" y2="56" stroke="#888" stroke-width="2"/>
-<circle cx="413.64172382026106" cy="56" r="4.5" fill="#888"/>
+<line x1="376.53636362740195" y1="56" x2="509.5101072804173" y2="56" stroke="#2ca02c" stroke-width="2"/>
+<circle cx="443.0232354539096" cy="56" r="4.5" fill="#2ca02c"/>
 <text x="290" y="94" text-anchor="end" fill="#333">adaptive, no preemption</text>
-<line x1="354.1281810520991" y1="90" x2="473.1212169971765" y2="90" stroke="#888" stroke-width="2"/>
-<circle cx="413.6246990246378" cy="90" r="4.5" fill="#888"/>
+<line x1="347.5" y1="90" x2="488.12393812390724" y2="90" stroke="#2ca02c" stroke-width="2"/>
+<circle cx="417.8119690619536" cy="90" r="4.5" fill="#2ca02c"/>
 <text x="290" y="128" text-anchor="end" fill="#333">adaptive + preemption</text>
-<line x1="538.2951669032288" y1="124" x2="822.5" y2="124" stroke="#d62728" stroke-width="2"/>
-<circle cx="680.3975834516143" cy="124" r="4.5" fill="#d62728"/>
+<line x1="551.9821329485579" y1="124" x2="822.5" y2="124" stroke="#888" stroke-width="2"/>
+<circle cx="687.241066474279" cy="124" r="4.5" fill="#888"/>
 </svg>

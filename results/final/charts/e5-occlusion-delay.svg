@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="158" font-family="monospace" font-size="12">
 <rect width="900" height="158" fill="#fff"/>
 <text x="450" y="20" text-anchor="middle" font-size="15" font-weight="bold">E5: delay effect, radio occlusion on vs off (pen=1 minus pen=0)</text>
-<line x1="347.5" y1="36" x2="347.5" y2="118" stroke="#999" stroke-dasharray="4"/>
-<text x="347.5" y="134" text-anchor="middle" fill="#555">0 = no effect (negative = V2X better)</text>
+<line x1="822.5" y1="36" x2="822.5" y2="118" stroke="#999" stroke-dasharray="4"/>
+<text x="822.5" y="134" text-anchor="middle" fill="#555">0 = no effect (negative = V2X better)</text>
 <text x="450" y="152" text-anchor="middle" fill="#333">delay difference (s)</text>
 <text x="290" y="60" text-anchor="end" fill="#333">{occlusion:true}</text>
-<line x1="382.49127000256584" y1="56" x2="524.492720661975" y2="56" stroke="#d62728" stroke-width="2"/>
-<circle cx="453.49199533227045" cy="56" r="4.5" fill="#d62728"/>
+<line x1="351.340559051392" y1="56" x2="819.5470334993963" y2="56" stroke="#2ca02c" stroke-width="2"/>
+<circle cx="585.4437962753941" cy="56" r="4.5" fill="#2ca02c"/>
 <text x="290" y="94" text-anchor="end" fill="#333">{occlusion:false}</text>
-<line x1="655.489146759551" y1="90" x2="822.5" y2="90" stroke="#d62728" stroke-width="2"/>
-<circle cx="738.9945733797754" cy="90" r="4.5" fill="#d62728"/>
+<line x1="347.5" y1="90" x2="721.405995301908" y2="90" stroke="#2ca02c" stroke-width="2"/>
+<circle cx="534.452997650954" cy="90" r="4.5" fill="#2ca02c"/>
 </svg>

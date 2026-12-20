@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="460" font-family="monospace" font-size="12">
+<rect width="900" height="460" fill="#ffffff"/>
+<text x="450" y="18" text-anchor="middle" font-size="15" font-weight="bold">E2: pedestrian strikes vs penetration (paired, + = V2X worse)</text>
+<line x1="70" y1="30" x2="70" y2="400" stroke="#ddd"/>
+<line x1="70" y1="400" x2="870" y2="400" stroke="#eee"/>
+<text x="70" y="416" text-anchor="middle" fill="#555">0.00</text>
+<text x="62" y="404" text-anchor="end" fill="#555">-16.7</text>
+<line x1="270" y1="30" x2="270" y2="400" stroke="#ddd"/>
+<line x1="70" y1="307.5" x2="870" y2="307.5" stroke="#eee"/>
+<text x="270" y="416" text-anchor="middle" fill="#555">0.25</text>
+<text x="62" y="311.5" text-anchor="end" fill="#555">-12.2</text>
+<line x1="470" y1="30" x2="470" y2="400" stroke="#ddd"/>
+<line x1="70" y1="215" x2="870" y2="215" stroke="#eee"/>
+<text x="470" y="416" text-anchor="middle" fill="#555">0.50</text>
+<text x="62" y="219" text-anchor="end" fill="#555">-7.7</text>
+<line x1="670" y1="30" x2="670" y2="400" stroke="#ddd"/>
+<line x1="70" y1="122.5" x2="870" y2="122.5" stroke="#eee"/>
+<text x="670" y="416" text-anchor="middle" fill="#555">0.75</text>
+<text x="62" y="126.5" text-anchor="end" fill="#555">-3.2</text>
+<line x1="870" y1="30" x2="870" y2="400" stroke="#ddd"/>
+<line x1="70" y1="30" x2="870" y2="30" stroke="#eee"/>
+<text x="870" y="416" text-anchor="middle" fill="#555">1.00</text>
+<text x="62" y="34" text-anchor="end" fill="#555">1.2</text>
+<text x="450" y="448" text-anchor="middle" fill="#333">V2X penetration rate</text>
+<text x="14" y="230" text-anchor="middle" fill="#333" transform="rotate(-90 14 230)">strikes per run</text>
+<polygon points="70,55.51724137931035 270,80.03559550923751 470,149.4618016334137 670,221.12596058472 870,301.6006452258135 870,374.48275862068965 670,287.50498927515525 470,214.8135844448857 270,150.60778295411745 70,55.51724137931035" fill="#d62728" fill-opacity="0.15"/>
+<path d="M70,55.51724137931035 L270,115.32168923167745 L470,182.1376930391497 L670,254.3154749299376 L870,338.0417019232516" fill="none" stroke="#d62728" stroke-width="2"/>
+<circle cx="70" cy="55.51724137931035" r="3.5" fill="#d62728"/>
+<circle cx="270" cy="115.32168923167745" r="3.5" fill="#d62728"/>
+<circle cx="470" cy="182.1376930391497" r="3.5" fill="#d62728"/>
+<circle cx="670" cy="254.3154749299376" r="3.5" fill="#d62728"/>
+<circle cx="870" cy="338.0417019232516" r="3.5" fill="#d62728"/>
+<rect x="80" y="34" width="10" height="10" fill="#d62728"/>
+<text x="94" y="43" fill="#333">ped strikes</text>
+</svg>

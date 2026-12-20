@@ -130,7 +130,7 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: emergency vehicle spawns, broadcasts priority request, signal preempts, nearby vehicles yield; emergency delay measured.
 
-**🟢 M4-02. V2P: pedestrians and cyclists** `Stretch` _(pedestrians done; cyclists descoped — see M4-04)_
+**🟢 M4-02. V2P: pedestrians and cyclists** `Stretch` _(pedestrians done; cyclists descoped — see M4-04; yield is predictive + don't-block-the-box, strikes counted by pedStrikeSystem)_
 
 - AC: crosswalk agents with occlusion; PSM broadcasts; hidden-pedestrian scenario shows improvement.
 
@@ -152,15 +152,15 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: mean and 95% CI per metric per condition; paired comparison since both arms share seeds.
 
-**🟢 M5-03. E1 and E2: baseline vs V2X, adoption sweep** `Essential` _(100 seeds each; V2X does not reduce delay in this model — see docs/results.md)_
+**🟢 M5-03. E1 and E2: baseline vs V2X, adoption sweep** `Essential` _(100 seeds each + pedRate=0 ablation; V2X reduces delay and ped strikes, benefit grows with adoption — see docs/results.md)_
 
 - AC: at least 30 seeds (100 for headline); benefit vs penetration data produced.
 
-**🟢 M5-04. E3, E4, E5: network, demand, occlusion sweeps** `Essential` _(30 seeds; E4 grid 50–250 veh/h/approach because the junction saturates near 195 and V2X runs above 300 take minutes)_
+**🟢 M5-04. E3, E4, E5: network, demand, occlusion sweeps** `Essential` _(30 seeds; E4 grid 50–250 veh/h/approach because the junction saturates near 195 and V2X runs above 300 take minutes; helps except extreme latency and lowest demand)_
 
 - AC: results identify conditions where V2X helps, is neutral, or hurts.
 
-**🟢 M5-05. E6: emergency priority experiment** `High` _(30 seeds; preemption did not cut emergency delay — unexplained, see docs/results.md)_
+**🟢 M5-05. E6: emergency priority experiment** `High` _(30 seeds; preemption still does not cut emergency delay — unexplained, see docs/results.md)_
 
 - AC: delay with and without preemption, plus civilian side effects.
 
@@ -202,7 +202,7 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: blob shadows under cars at minimum; true AO only if time remains. First cut.
 
-**🟢 M6-09. Live results panel** `High` _(R opens it; data distilled from `results/final` by `src/batch/resultsData.js`, with a test that fails if it drifts)_
+**🟢 M6-09. Live results panel** `High` _(R opens it; data distilled from `results/final` by `src/batch/resultsData.js`, with a test that fails if it drifts; includes pedestrian strikes)_
 
 - AC: precomputed sweep results shown in-app, with the adoption chart.
 

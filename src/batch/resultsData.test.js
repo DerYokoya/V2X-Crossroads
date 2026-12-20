@@ -21,14 +21,14 @@ describe('results data for the in-app panel (M6-09)', () => {
     const d = buildResultsData('results/final');
     const e2 = Object.fromEntries(d.experiments.e2.rows.map((r) => [r.x, r.effects]));
     const delay = (x) => [e2[x].avgDelaySeconds.mean, e2[x].avgDelaySeconds.ci95].map((v) => Number(v.toFixed(2)));
-    expect(delay(0.25)).toEqual([0.85, 0.46]);
-    expect(delay(0.5)).toEqual([1.51, 0.54]);
-    expect(delay(0.75)).toEqual([1.96, 0.74]);
-    expect(delay(1)).toEqual([2.84, 0.9]);
-    expect(Number(e2[1].petNearMisses.mean.toFixed(1))).toBe(-8.0);
-    expect(Math.round(e2[1].ttcNearMisses.mean)).toBe(192);
+    expect(delay(0.25)).toEqual([-0.44, 0.52]);
+    expect(delay(0.5)).toEqual([-0.76, 0.61]);
+    expect(delay(0.75)).toEqual([-1.05, 0.67]);
+    expect(delay(1)).toEqual([-1.88, 0.71]);
+    expect(Number(e2[1].petNearMisses.mean.toFixed(1))).toBe(-10.4);
+    expect(Math.round(e2[1].ttcNearMisses.mean)).toBe(3);
     const em = Object.fromEntries(d.experiments.e6.rows.map((r) => [r.arm, r.effects.emAvgDelaySeconds.mean]));
-    expect(em['adaptive + preemption']).toBeCloseTo(8.2, 1);
+    expect(em['adaptive + preemption']).toBeCloseTo(-1.8, 1);
   });
 
   it('every row reports its seed count', () => {

@@ -24,6 +24,7 @@ export const PANEL_METRICS = [
   { key: 'petNearMisses', label: 'PET near-misses', unit: 'per run', digits: 1, lowerIsBetter: true },
   { key: 'ttcNearMisses', label: 'TTC near-misses', unit: 'per run', digits: 0, lowerIsBetter: true },
   { key: 'collisions', label: 'Collisions', unit: 'per run', digits: 2, lowerIsBetter: true },
+  { key: 'pedStrikes', label: 'Pedestrian strikes', unit: 'per run', digits: 1, lowerIsBetter: true },
 ];
 
 const EXPERIMENTS = {
