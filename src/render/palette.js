@@ -22,6 +22,7 @@ export const PALETTE = Object.freeze({
   stopLine: 0x555e6c,
   building: 0x1e232b,
     pedestrian: 0x9aa3b0,
+  select: 0xe6f1ff, // ring under the followed vehicle
 
   // Vehicles.
   carGray: 0x626872, // no V2X radio
@@ -45,6 +46,7 @@ export const GLOW = Object.freeze({
   amber: 2.0,
   crimson: 2.6,
   signal: 1.8,
+  select: 1.6,
 });
 
 /**

@@ -106,7 +106,7 @@ export function createRenderer({
   // ---- environment -------------------------------------------------------
   // Ground disc, larger than the network so fog (not geometry) ends the world.
   const ground = new THREE.Mesh(
-    new THREE.CircleGeometry(extent * 1.9, 72),
+    new THREE.CircleGeometry(extent * 8, 96),
     new THREE.MeshBasicMaterial({ color: PALETTE.ground }),
   );
   ground.rotation.x = -Math.PI / 2;
@@ -222,6 +222,20 @@ export function createRenderer({
   accentMesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
   scene.add(accentMesh);
 
+  // InstancedMesh.raycast caches a bounding sphere on first use; with instances
+  // that move every frame that cache goes stale. Give it a fixed sphere that
+  // covers the whole scene so picking always tests the live instance matrices.
+  bodyMesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), extent * 3);
+
+  // Selection ring under the followed vehicle (M6-05).
+  const selectRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.62, 0.78, 40),
+    new THREE.MeshBasicMaterial({ color: hdr(PALETTE.select, GLOW.select).clone(), toneMapped: false, side: THREE.DoubleSide }),
+  );
+  selectRing.rotation.x = -Math.PI / 2;
+  selectRing.visible = false;
+  scene.add(selectRing);
+
   // ---- pedestrians -------------------------------------------------------
   const pedMesh = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(0.5, 0.5, 1.7, 10),
@@ -238,13 +252,20 @@ export function createRenderer({
   camera.up.set(0, 0, -1); // north (-z in three) is up on screen
   const viewSize = extent * FRAME_MARGIN;
 
+  // `manual`: a camera rig (M6-05) owns the camera, so resizing must not
+  // re-frame the top-down view. `slave`: another renderer's camera is copied
+  // in every frame (side-by-side view, M6-06).
+  let manual = false;
+  let slave = false;
+
   function frameCamera(aspect) {
     // Fit the whole network: limited by height in landscape, width in portrait.
     const cameraHeight = viewSize / (Math.tan((FOV / 2) * (Math.PI / 180)) * Math.min(1, aspect));
     camera.aspect = aspect;
+    camera.up.set(0, 0, -1); // north (-z in three) is up on screen
     // Nothing rises more than ~15 m above the ground, so push the near plane
-    // out for depth precision on the flat layers. Camera rigs that move the
-    // camera (M6-05) must reset near/far themselves.
+    // out for depth precision on the flat layers. The camera rig resets
+    // near/far itself when it takes over the camera.
     camera.near = Math.max(1, cameraHeight * 0.4);
     camera.far = cameraHeight * 2.5;
     camera.position.set(0, cameraHeight, 0);
@@ -253,6 +274,18 @@ export function createRenderer({
     const { near, far } = fogRange({ cameraHeight, extent });
     scene.fog.near = near;
     scene.fog.far = far;
+  }
+
+  /**
+   * Fog for a free-moving camera. The top-down fog range is tuned to one
+   * camera height, so for rig cameras we fade relative to the camera's distance
+   * from the junction instead: everything farther than the far edge of the
+   * map from where the camera sits melts into the background.
+   */
+  function fogForManualCamera() {
+    const d = camera.position.length();
+    scene.fog.near = Math.max(40, d + extent * 0.35);
+    scene.fog.far = Math.max(scene.fog.near + 60, d + extent * 1.2);
   }
 
   let pixelRatio = Math.min(window.devicePixelRatio || 1, pixelRatioCap);
@@ -278,23 +311,50 @@ export function createRenderer({
     gl.setPixelRatio(pixelRatio);
     gl.setSize(w, h, false);
     postfx.setSize(w, h, pixelRatio);
-    frameCamera(w / h);
+    if (manual || slave) {
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    } else {
+      frameCamera(w / h);
+    }
   }
   window.addEventListener('resize', resize);
 
   const dummy = new THREE.Object3D();
+  const raycaster = new THREE.Raycaster();
+  const _v = new THREE.Vector3();
+  let lastList = []; // vehicles in instance order, for picking
+
+  // The accent plates cover far more pixels when the camera is close, so the
+  // same bloom looks much heavier in a chase or low orbit view. Scale the
+  // effective strength with camera height (full strength from top-down height,
+  // down to 30% near the ground). The slider value stays the 'base'.
+  let bloomBase = bloom.strength ?? BLOOM_DEFAULTS.strength;
+  let bloomApplied = bloomBase;
+  function bloomHeightScale() {
+    return Math.min(1, Math.max(0.3, camera.position.y / 200));
+  }
 
   return {
     /**
      * Draw one frame from world state.
      * @param {object} [w] world to draw (defaults to the one given at creation;
      *        the live app swaps worlds when the run restarts)
-     * @param {{conflictIds?: Set<number>}} [ui] read-only UI hints: vehicle ids
-     *        currently flagged in a collision or near-miss
+     * @param {{conflictIds?: Set<number>, followId?: number|null}} [ui] read-only
+     *        UI hints: vehicle ids currently flagged in a collision or near-miss,
+     *        and the vehicle the camera is following (gets a selection ring)
      */
-    render(w = world, { conflictIds } = {}) {
+    render(w = world, { conflictIds, followId = null } = {}) {
       gl.info.reset();
+      if (manual && !slave) fogForManualCamera();
+      const effective = bloomBase * bloomHeightScale();
+      if (Math.abs(effective - bloomApplied) > 0.01) {
+        bloomApplied = effective;
+        postfx.setBloom({ strength: effective });
+      }
       const list = w.vehicles;
+      lastList = list;
+      selectRing.visible = false;
       const n = Math.min(list.length, MAX_VEHICLES);
       bodyMesh.count = n;
       accentMesh.count = n;
@@ -323,6 +383,12 @@ export function createRenderer({
         }
         dummy.updateMatrix();
         accentMesh.setMatrixAt(i, dummy.matrix);
+
+        if (followId !== null && v.id === followId) {
+          selectRing.visible = true;
+          selectRing.position.set(t.x, 0.2, t.z);
+          selectRing.scale.setScalar(Math.max(v.length, v.width * 2) * 0.62);
+        }
       }
       bodyMesh.instanceMatrix.needsUpdate = true;
       bodyMesh.instanceColor.needsUpdate = true;
@@ -353,12 +419,89 @@ export function createRenderer({
       postfx.render();
     },
 
+    /** Scene objects other layers (link arcs) attach to. */
+    scene,
+    camera,
+    canvas,
+    resize,
+
+    /** A camera rig takes (true) or gives back (false) control of the camera. */
+    setManualCamera(on) {
+      manual = on;
+    },
+    /** Restore the default top-down framing. */
+    frameTop() {
+      manual = false;
+      frameCamera((canvas.clientWidth || window.innerWidth) / (canvas.clientHeight || window.innerHeight));
+    },
+    /**
+     * Copy another renderer's camera and fog (side-by-side view): both panes
+     * always look at the same place from the same angle.
+     */
+    syncCameraFrom(other) {
+      slave = true;
+      camera.position.copy(other.camera.position);
+      camera.quaternion.copy(other.camera.quaternion);
+      camera.up.copy(other.camera.up);
+      camera.fov = other.camera.fov;
+      camera.near = other.camera.near;
+      camera.far = other.camera.far;
+      camera.aspect = (canvas.clientWidth || 1) / (canvas.clientHeight || 1);
+      camera.updateProjectionMatrix();
+      scene.fog.near = other.scene.fog.near;
+      scene.fog.far = other.scene.fog.far;
+    },
+    /** Stop following another renderer's camera. */
+    releaseCameraSync() {
+      slave = false;
+    },
+
+    /**
+     * Which vehicle is under a screen point? Raycasts the instanced bodies and
+     * uses `instanceId` to find the vehicle; if the ray misses (cars are only
+     * ~20 px long from the top-down view) it falls back to the nearest vehicle
+     * within `tolerancePx` of the point. Returns a vehicle id or null.
+     */
+    pickVehicle(clientX, clientY, tolerancePx = 16) {
+      const rect = canvas.getBoundingClientRect();
+      const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = -((clientY - rect.top) / rect.height) * 2 + 1;
+      camera.updateMatrixWorld();
+      raycaster.setFromCamera({ x: nx, y: ny }, camera);
+      const hit = raycaster.intersectObject(bodyMesh, false)[0];
+      if (hit && hit.instanceId !== undefined && lastList[hit.instanceId]) {
+        return lastList[hit.instanceId].id;
+      }
+      let best = null;
+      let bestD = tolerancePx;
+      const n = Math.min(lastList.length, MAX_VEHICLES);
+      for (let i = 0; i < n; i++) {
+        const p = vehiclePose(network, lastList[i]);
+        _v.set(p.x, 1, -p.y).project(camera);
+        if (_v.z > 1) continue; // behind the camera
+        const sx = ((_v.x + 1) / 2) * rect.width;
+        const sy = ((1 - _v.y) / 2) * rect.height;
+        const d = Math.hypot(sx - (clientX - rect.left), sy - (clientY - rect.top));
+        if (d < bestD) {
+          bestD = d;
+          best = lastList[i].id;
+        }
+      }
+      return best;
+    },
+
     /** Update bloom {strength, radius, threshold}; strength 0 turns it off. */
     setBloom(next) {
+      if (next.strength !== undefined) {
+        bloomBase = next.strength;
+        bloomApplied = bloomBase * bloomHeightScale();
+        return postfx.setBloom({ ...next, strength: bloomApplied });
+      }
       return postfx.setBloom(next);
     },
+    /** Bloom settings; `strength` is the base value the slider sets. */
     getBloom() {
-      return postfx.getBloom();
+      return { ...postfx.getBloom(), strength: bloomBase };
     },
     /** Draw-call and triangle counts of the last frame, for the perf readout. */
     stats() {
