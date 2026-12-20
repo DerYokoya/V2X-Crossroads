@@ -10,7 +10,7 @@
 
 import { DT, EMERGENCY, IDM, PEDESTRIAN, SIGNAL, V2X } from '../sim/config.js';
 import { getRoute, samplePath, ZONE } from '../sim/network.js';
-import { crosswalkPath, inCrosswalk } from './pedestrian.js';
+import { crosswalkPath } from './pedestrian.js';
 
 // Vehicle types. v0/aMax/b are the IDM parameters per type.
 export const VEHICLE_TYPES = Object.freeze({
@@ -287,20 +287,86 @@ export function vehicleSystem(world, dt = DT) {
   world._losCache = null;
 }
 
-// M4-02: does a fresh PSM put a pedestrian at or near this vehicle's
-// approach crosswalk, with the vehicle still short of the crossing point?
-// Detection radius covers braking distance so the vehicle can stop in time;
-// the hold releases once the vehicle is past the crosswalk far edge.
+// Crosswalk geometry is static per network: cache it on the world.
+function crosswalkFor(world, approachId) {
+  const m = (world._crosswalks ??= new Map());
+  let cw = m.get(approachId);
+  if (!cw) m.set(approachId, (cw = crosswalkPath(world.network, approachId)));
+  return cw;
+}
+
+// Road half-width spanned by a crosswalk, matching inCrosswalk()'s |lat| bound.
+function crosswalkHalfWidth(world, approachId) {
+  const a = world.network.approaches[approachId];
+  return a.roadHalfWidth + world.network.config.laneWidth / 2;
+}
+
+/**
+ * Seconds until a PSM-reported pedestrian occupies ([tIn, tOut]) the
+ * crosswalk road region, relative to world.time. The pedestrian's position
+ * is projected onto the crossing axis; direction of travel comes from the
+ * last two fixes, and an unknown direction is treated conservatively.
+ * Returns null when the pedestrian is already past the far curb.
+ */
+function pedRoadWindow(world, cw, approachId, p) {
+  const R = crosswalkHalfWidth(world, approachId);
+  const q = (p.x - cw.center.x) * cw.across.x + (p.y - cw.center.y) * cw.across.y;
+  const speed = Math.max(p.speed || PEDESTRIAN.speed, 0.4);
+  let dir = 0;
+  if (p.px !== undefined && p.t - (p.pt ?? -Infinity) > 0.05 && p.t - p.pt < 3) {
+    const qPrev = (p.px - cw.center.x) * cw.across.x + (p.py - cw.center.y) * cw.across.y;
+    const dq = q - qPrev;
+    if (Math.abs(dq) > 0.05) dir = Math.sign(dq);
+  }
+  if (dir !== 0) {
+    const tExit = (dir * R - q) / speed; // time to reach the far curb
+    if (tExit <= 0) return null; // past the far curb, walking away
+    const tEnter = dir > 0 ? (-R - q) / speed : (q - R) / speed;
+    return { tIn: Math.max(0, tEnter), tOut: tExit };
+  }
+  // Direction unknown: assume the pedestrian may be on the road now or enter it.
+  const tIn = Math.max(0, (Math.abs(q) - R) / speed);
+  const tOut =
+    tIn + (Math.abs(q) <= R ? (R + Math.abs(q)) / speed : (2 * R) / speed);
+  return { tIn, tOut };
+}
+
+/**
+ * The vehicle's occupancy window on the crosswalk road region
+ * (arc L-10 to L-6 on the inbound path, plus its own length to clear).
+ * Entry uses the earliest plausible arrival (full acceleration); clearing
+ * uses a sluggish profile so the window is never narrower than reality.
+ */
+function vehicleCrosswalkWindow(v, path) {
+  const L = path.length;
+  const nearArc = L - (PEDESTRIAN.crosswalkOffset + 2);
+  const clearArc = L - (PEDESTRIAN.crosswalkOffset - 2) + v.length;
+  const launch = v.v < 0.5 ? GAP_ACCEPT.launchDelay : 0;
+  const distIn = Math.max(0, nearArc - v.s);
+  const distOut = Math.max(0, clearArc - v.s);
+  const tIn = distIn <= 0 ? 0 : launch + travelTime(distIn, v.v, v.aMax, v.v0);
+  const tOut =
+    launch +
+    travelTime(distOut, Math.min(v.v, v.v0 * 0.7), v.aMax * 0.5, v.v0 * 0.7);
+  return { tIn, tOut };
+}
+
+// M4-02: does a fresh PSM put a pedestrian on this vehicle's approach
+// crosswalk during the vehicle's transit window? Predictive yield: a
+// vehicle only holds when the pedestrian will actually occupy the road
+// region while the vehicle is crossing it — peds already past the far curb
+// or arriving after the vehicle clears no longer stop traffic.
 function pedInCrosswalk(world, v, path) {
-  if (!v.equipped || !v.psmPeds) return false;
+  if (!v.equipped || !v.psmPeds || v.psmPeds.size === 0) return false;
   if (v.s >= path.length - PEDESTRIAN.crosswalkOffset + 2) return false;
-  const cw = crosswalkPath(world.network, v.approach);
+  const vehWin = vehicleCrosswalkWindow(v, path);
   for (const p of v.psmPeds.values()) {
     if (world.time - p.t > 1.5) continue;
-    const d = Math.hypot(p.x - cw.center.x, p.y - cw.center.y);
-    if (d < PEDESTRIAN.yieldDistance + 20 || inCrosswalk(world.network, v.approach, p.x, p.y)) {
-      return true;
-    }
+    if ((p.approach ?? v.approach) !== v.approach) continue; // own crosswalk only
+    const cw = crosswalkFor(world, v.approach);
+    const win = pedRoadWindow(world, cw, v.approach, p);
+    if (!win) continue;
+    if (vehWin.tIn < win.tOut + 0.4 && win.tIn < vehWin.tOut + 0.4) return true;
   }
   return false;
 }
@@ -403,6 +469,34 @@ function stepVehicle(world, v, byPath, occupied, reserved, occupants, dt) {
   // while a PSM-reported pedestrian is inside it.
   const lineHold = onInbound && ((signalBlocks && !advisoryGo) || !zoneFree);
   const pedHoldNow = onInbound && pedInCrosswalk(world, v, path);
+  const COMMIT_TOL = 0.3;
+
+  // Don't-block-the-box (V2X): an equipped vehicle with a fresh SPaT knows
+  // the crosswalk location and must not come to rest with its body inside
+  // the crossing region. When the current stop target — a red/held signal
+  // or a stopped queue — would leave the vehicle straddling the region,
+  // hold at the region's near edge instead. Vehicles already past the
+  // yield point are committed and keep their normal behavior.
+  const yieldArc = path.length - PEDESTRIAN.crosswalkOffset - 2.5;
+  let boxHoldNow = false;
+  if (
+    onInbound &&
+    v.equipped &&
+    v.spatMsg &&
+    world.time - v.spatMsg.time < 1.5 &&
+    v.s <= yieldArc + COMMIT_TOL
+  ) {
+    const nearArc = path.length - (PEDESTRIAN.crosswalkOffset + 2);
+    const farArc = path.length - (PEDESTRIAN.crosswalkOffset - 2);
+    let stopFront = Infinity;
+    if (lineHold) stopFront = Math.min(path.length - SIGNAL.stopMargin, v.s + physGap);
+    else if (physLeadV < 0.5 && physGap !== Infinity) stopFront = v.s + physGap;
+    if (stopFront !== Infinity && stopFront - v.length < farArc && stopFront > nearArc) {
+      boxHoldNow = true;
+    }
+  }
+  const crossHoldNow = pedHoldNow || boxHoldNow;
+
   let decGap = physGap;
   let decLeadV = physLeadV;
   let decLeadId = physLeadId;
@@ -414,10 +508,10 @@ function stepVehicle(world, v, byPath, occupied, reserved, occupants, dt) {
       decLeadId = null;
     }
   }
-  if (pedHoldNow) {
-    const pedGap = path.length - PEDESTRIAN.crosswalkOffset - 1.0 - v.s;
-    if (pedGap < decGap) {
-      decGap = pedGap;
+  if (crossHoldNow) {
+    const yieldGap = yieldArc - v.s;
+    if (yieldGap > 0 && yieldGap < decGap) {
+      decGap = yieldGap;
       decLeadV = 0;
       decLeadId = null;
     }
@@ -492,14 +586,18 @@ function stepVehicle(world, v, byPath, occupied, reserved, occupants, dt) {
   // instead makes overshoot impossible; a vehicle already past the clamp
   // point (committed in the dilemma zone) is left alone.
   const stopClamp = path.length - SIGNAL.stopMargin;
-  const cwClamp = path.length - PEDESTRIAN.crosswalkOffset - 1.0;
-  const COMMIT_TOL = 0.3;
+  // Yield point: half a meter before the crosswalk's near edge (arc
+  // L-(offset+2)), so a yielded vehicle never blocks the crossing itself.
+  const cwClamp = yieldArc;
   if (seen.hold && v.s <= stopClamp + COMMIT_TOL) {
     maxTravel = Math.min(maxTravel, Math.max(0, stopClamp - v.s));
   }
-  // Pedestrian yield has no dilemma zone: a vehicle short of the crosswalk
-  // far edge must not enter it. Past cwClamp it stops in place (bound 0).
-  if (seen.pedHold) {
+  // Crosswalk yield / don't-block-the-box has no dilemma zone: a vehicle
+  // short of the yield point must not enter it. The warnings are
+  // machine-to-machine (PSM, SPaT), so the clamp uses the CURRENT hold,
+  // not the delayed observation; a vehicle already past the yield point is
+  // committed and keeps going rather than stopping inside the crossing.
+  if (crossHoldNow && v.s <= cwClamp + COMMIT_TOL) {
     maxTravel = Math.min(maxTravel, Math.max(0, cwClamp - v.s));
   }
   if (v.v * dt > maxTravel) v.v = maxTravel / dt;

@@ -85,10 +85,18 @@ function processAlerts(world, { brake = true } = {}) {
         if (!v.spatMsg || msg.time > v.spatMsg.time) v.spatMsg = msg;
       } else if (msg.type === 'PSM') {
         // M4-02: remember pedestrian positions for the crosswalk yield.
+        // px/py/pt keep the previous fix so receivers can infer crossing
+        // direction for the predictive yield window.
+        const prev = v.psmPeds?.get(msg.sender);
         (v.psmPeds ??= new Map()).set(msg.sender, {
           x: msg.payload.x,
           y: msg.payload.y,
           t: msg.time,
+          speed: msg.payload.speed,
+          approach: msg.payload.approach,
+          px: prev?.x,
+          py: prev?.y,
+          pt: prev?.t,
         });
       }
     }

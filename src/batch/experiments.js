@@ -22,12 +22,16 @@ export const EXPERIMENTS = [
   },
   {
     id: 'e1-baseline-vs-v2x',
-    description: 'E1: fixed-time baseline vs full-penetration V2X (and adaptive signal).',
+    description:
+      'E1: fixed-time baseline vs full-penetration V2X (and adaptive signal). ' +
+      'The pedRate=0 pair isolates vehicle-V2X effects from pedestrian yields.',
     seeds: 30,
     configs: [
       { ...BASE, policy: 'baseline' },
       { ...BASE, policy: 'v2x', penetrationRate: 1.0 },
       { ...BASE, policy: 'v2x-adaptive', penetrationRate: 1.0 },
+      { ...BASE, policy: 'baseline', pedRate: 0 },
+      { ...BASE, policy: 'v2x', penetrationRate: 1.0, pedRate: 0 },
     ],
   },
   {

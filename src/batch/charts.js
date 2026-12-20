@@ -150,6 +150,11 @@ export function findingsCharts(dir, outDir) {
     series: [line('delay', '#1f77b4', [{ x: 0, y: 0, hi: 0 }, ...pts(F.e2, 'x', 'avgDelaySeconds')])],
     yDomain: [-1, 8],
   }));
+  writeChart(outDir, 'e2-ped-strikes', lineChart({
+    title: 'E2: pedestrian strikes vs penetration (paired, + = V2X worse)',
+    xLabel: 'V2X penetration rate', yLabel: 'strikes per run',
+    series: [line('ped strikes', '#d62728', [{ x: 0, y: 0, hi: 0 }, ...pts(F.e2, 'x', 'pedStrikes')])],
+  }));
   writeChart(outDir, 'e2-safety-vs-penetration', lineChart({
     title: 'E2: TTC near-miss count difference vs penetration (+ = V2X worse)',
     xLabel: 'V2X penetration rate', yLabel: 'TTC events per run',

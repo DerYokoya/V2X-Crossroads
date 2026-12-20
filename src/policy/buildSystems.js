@@ -14,7 +14,7 @@ import { createV2xSystem } from '../v2x/v2v.js';
 import { createChannel } from '../v2x/channel.js';
 import { signalSystem, DEFAULT_PLAN } from '../sim/signal.js';
 import { createSignalForPolicy, policyConfig } from './policies.js';
-import { detectCollisions, ttcNearMisses, zoneTrackerSystem } from '../metrics/conflicts.js';
+import { detectCollisions, ttcNearMisses, zoneTrackerSystem, pedStrikeSystem } from '../metrics/conflicts.js';
 import { DEMAND, EMERGENCY, PEDESTRIAN } from '../sim/config.js';
 
 /** Ticks between conflict-event samples (1 s at DT = 0.05). */
@@ -61,7 +61,7 @@ export function buildSystems({
   if (pedRate > 0) {
     systems.push(createPedSpawnSystem({ ratePerApproachPerHour: pedRate }), pedestrianSystem);
   }
-  systems.push(vehicleSystem, zoneTrackerSystem);
+  systems.push(vehicleSystem, zoneTrackerSystem, pedStrikeSystem);
 
   // Conflict-event counters sampled during the run: collisions and TTC
   // near-misses are instantaneous, so they must be accumulated tick-by-tick.

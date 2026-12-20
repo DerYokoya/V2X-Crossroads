@@ -256,6 +256,59 @@ export function petNearMisses(world, { petSeconds = CONFLICT_THRESHOLDS.petSecon
   return events;
 }
 
+// ---------- vehicle–pedestrian strikes (M4-02) ----------
+
+// Pedestrian body allowance beyond the vehicle's oriented box, in meters.
+const PED_MARGIN = 0.3;
+
+/**
+ * Engine system: record an incident when a pedestrian's position falls
+ * inside a vehicle's oriented box. Runs every tick because a strike overlap
+ * lasts well under the 1 s conflict-sample interval. Incidents are deduped
+ * per ped-vehicle pair via world._pedOpen so one overlap counts once.
+ * Results land in world.pedStrikeEvents; the batch harness reports the count.
+ */
+export function pedStrikeSystem(world) {
+  const peds = world.pedestrians;
+  if (!world.pedStrikeEvents) world.pedStrikeEvents = [];
+  const open = (world._pedOpen ??= new Set());
+  if (!peds || peds.length === 0 || world.vehicles.length === 0) {
+    open.clear();
+    return;
+  }
+  // Pose each vehicle once per tick; the cache is shared with the samplers.
+  const vs = world.vehicles.map((v) => {
+    const p = vehiclePoseCached(world, v);
+    return { v, x: p.x, y: p.y, c: Math.cos(p.heading), s: Math.sin(p.heading) };
+  });
+  const seen = new Set();
+  for (const ped of peds) {
+    for (const { v, x, y, c, s } of vs) {
+      const dx = ped.x - x;
+      const dy = ped.y - y;
+      const reach = Math.hypot(v.length / 2 + PED_MARGIN, v.width / 2 + PED_MARGIN);
+      if (dx * dx + dy * dy > reach * reach) continue;
+      const along = dx * c + dy * s;
+      const lat = -dx * s + dy * c;
+      if (Math.abs(along) > v.length / 2 + PED_MARGIN) continue;
+      if (Math.abs(lat) > v.width / 2 + PED_MARGIN) continue;
+      const key = `${ped.id}|${v.id}`;
+      seen.add(key);
+      if (!open.has(key)) {
+        open.add(key);
+        world.pedStrikeEvents.push({
+          type: 'collision-ped',
+          time: world.time,
+          x: ped.x,
+          y: ped.y,
+          vehicles: [v.id, ped.id],
+        });
+      }
+    }
+  }
+  for (const k of [...open]) if (!seen.has(k)) open.delete(k);
+}
+
 /** All conflict events for the current world state. */
 export function collectConflictEvents(world) {
   return [...detectCollisions(world), ...ttcNearMisses(world), ...petNearMisses(world)];

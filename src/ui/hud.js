@@ -42,6 +42,7 @@ const DELTA_LABELS = {
   avgStops: 'Stops / vehicle',
   collisions: 'Collisions',
   nearMisses: 'Near-misses (TTC)',
+  pedStrikes: 'Ped strikes',
 };
 
 /**
@@ -102,6 +103,7 @@ export function createHud({ root, initial, onPenetration, onBloom, onLinks, onSp
     ['delay', 'Avg delay (s)'],
     ['collisions', 'Collisions'],
     ['nearMisses', 'Near-misses (TTC)'],
+    ['pedStrikes', 'Pedestrian strikes'],
     ['sent', 'Messages sent'],
     ['delivered', 'Delivered'],
     ['dropped', 'Dropped'],
@@ -116,6 +118,7 @@ export function createHud({ root, initial, onPenetration, onBloom, onLinks, onSp
   }
   counterRows.collisions.classList.add('crimson');
   counterRows.nearMisses.classList.add('crimson');
+  counterRows.pedStrikes.classList.add('crimson');
   counters.root.append(ctab);
 
   left.append(title.root, sig.root, counters.root);
@@ -291,6 +294,7 @@ export function createHud({ root, initial, onPenetration, onBloom, onLinks, onSp
       setText(counterRows.delay, formatValue('avgDelaySeconds', live.avgDelaySeconds));
       setText(counterRows.collisions, String(live.collisions));
       setText(counterRows.nearMisses, String(live.nearMisses));
+      setText(counterRows.pedStrikes, String(live.pedStrikes));
       setText(counterRows.sent, network.sent.toLocaleString());
       setText(counterRows.delivered, network.delivered.toLocaleString());
       setText(
@@ -303,7 +307,7 @@ export function createHud({ root, initial, onPenetration, onBloom, onLinks, onSp
       for (const key of DELTA_KEYS) {
         const c = deltaCells[key];
         const ready = d.ready;
-        if (key === 'collisions' || key === 'nearMisses') {
+        if (key === 'collisions' || key === 'nearMisses' || key === 'pedStrikes') {
           setText(c.v, String(live[key]));
           setText(c.b, String(base[key]));
         } else {

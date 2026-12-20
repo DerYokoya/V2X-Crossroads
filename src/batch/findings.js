@@ -38,10 +38,10 @@ const f = (x, k = 2) => (Number.isFinite(x) ? x.toFixed(k) : 'n/a');
 const pm = (d, k = 2) => `${f(d.mean, k)}±${f(d.ci95, k)}`;
 
 function table(title, comps) {
-  const L = [`\n### ${title}\n`, '| condition | arm | delay s | throughput /h | stops/veh | TTC | PET | coll | verdict (delay) |', '|---|---|---|---|---|---|---|---|---|'];
+  const L = [`\n### ${title}\n`, '| condition | arm | delay s | throughput /h | stops/veh | TTC | PET | coll | ped | verdict (delay) |', '|---|---|---|---|---|---|---|---|---|---|'];
   for (const c of comps) {
     const d = c.diffs;
-    L.push(`| ${c.label} | ${c.arm} | ${pm(d.avgDelaySeconds)} | ${pm(d.throughputPerHour, 0)} | ${pm(d.avgStopsPerVehicle)} | ${pm(d.ttcNearMisses, 0)} | ${pm(d.petNearMisses, 1)} | ${pm(d.collisions, 2)} | ${verdict(d.avgDelaySeconds)} |`);
+    L.push(`| ${c.label} | ${c.arm} | ${pm(d.avgDelaySeconds)} | ${pm(d.throughputPerHour, 0)} | ${pm(d.avgStopsPerVehicle)} | ${pm(d.ttcNearMisses, 0)} | ${pm(d.petNearMisses, 1)} | ${pm(d.collisions, 2)} | ${pm(d.pedStrikes, 1)} | ${verdict(d.avgDelaySeconds)} |`);
   }
   return L.join('\n');
 }
@@ -51,7 +51,11 @@ export function buildFindings(dir) {
   const base200 = e1.filter((r) => r.policy === 'baseline');
   const out = {};
 
-  out.e1 = matchedComparisons(e1).map((c) => ({ ...c, label: 'dem 200', arm: `${c.sample.policy} pen=${c.sample.penetrationRate}` }));
+  out.e1 = matchedComparisons(e1).map((c) => ({
+    ...c,
+    label: `dem ${c.sample.demand}${c.sample.pedRate === 0 ? ', no peds' : ''}`,
+    arm: `${c.sample.policy} pen=${c.sample.penetrationRate}`,
+  }));
   out.e2 = matchedComparisons(load(dir, 'e2')).map((c) => ({ ...c, label: 'dem 200', arm: `pen=${c.sample.penetrationRate}`, x: c.sample.penetrationRate }));
   out.e3 = matchedComparisons(load(dir, 'e3'), base200).map((c) => ({ ...c, label: `ch ${c.sample.channel}`, arm: 'v2x pen=1 vs baseline' }));
   out.e4 = matchedComparisons(load(dir, 'e4')).map((c) => ({ ...c, label: `dem ${c.sample.demand}`, arm: 'v2x pen=1', x: c.sample.demand }));

@@ -38,6 +38,7 @@ const METRICS = [
   'idleShare',
   'signalViolations',
   'collisions',
+  'pedStrikes',
   'ttcNearMisses',
   'petNearMisses',
   'emAvgDelaySeconds',

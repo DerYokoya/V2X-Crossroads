@@ -27,6 +27,7 @@ const LOWER_IS_BETTER = Object.freeze({
   avgStops: true,
   collisions: true,
   nearMisses: true,
+  pedStrikes: true,
 });
 
 export const DELTA_KEYS = Object.freeze(Object.keys(LOWER_IS_BETTER));
@@ -47,6 +48,7 @@ export function sessionMetrics(session, warmupSeconds = LIVE_WARMUP_SECONDS) {
     avgStops: flow.avgStopsPerVehicle,
     collisions: world.collisionCount ?? 0,
     nearMisses: world.ttcCount ?? 0,
+    pedStrikes: (world.pedStrikeEvents ?? []).length,
     v2x: v2xNetworkStats(world),
   };
 }
@@ -79,6 +81,7 @@ const DELTA_FORMAT = {
   avgStops: { digits: 2, unit: '' },
   collisions: { digits: 0, unit: '' },
   nearMisses: { digits: 0, unit: '' },
+  pedStrikes: { digits: 0, unit: '' },
 };
 
 /** Signed delta text, e.g. "+1.5 s", "-3", "0.0 s". "—" while not ready. */

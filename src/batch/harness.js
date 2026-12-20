@@ -96,6 +96,7 @@ export function runSimulation({
     emCompleted: flow.emergency.completed,
     emAvgDelaySeconds: flow.emergency.avgDelaySeconds,
     collisions: world.collisionCount,
+    pedStrikes: (world.pedStrikeEvents ?? []).length,
     ttcNearMisses: world.ttcCount,
     petNearMisses: petNearMisses(world, { petWindowSeconds: world.time }).length,
     co2Kg: emissions.co2Kg,

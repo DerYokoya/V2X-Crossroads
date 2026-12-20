@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createEngine } from '../sim/engine.js';
 import { createSpawnSystem } from './spawn.js';
-import { vehicleSystem, createVehicle, vehicleRoute, vehiclePose } from './vehicle.js';
+import { vehicleSystem, createVehicle, vehicleRoute } from './vehicle.js';
 import {
   crosswalkPath,
   inCrosswalk,
@@ -10,6 +10,7 @@ import {
 } from './pedestrian.js';
 import { createChannel } from '../v2x/channel.js';
 import { createV2xSystem } from '../v2x/v2v.js';
+import { pedStrikeSystem } from '../metrics/conflicts.js';
 import { PEDESTRIAN } from '../sim/config.js';
 import { buildNetwork } from '../sim/network.js';
 import { DEFAULT_PLAN } from '../sim/signal.js';
@@ -28,19 +29,10 @@ function makeSim(seed, { penetrationRate = 1.0, pedRate = 200, demand = 200, sig
     createV2xSystem(channel),
     vehicleSystem,
     pedestrianSystem,
+    pedStrikeSystem,
   ].filter(Boolean);
   const engine = createEngine({ seed, systems, network: buildNetwork() });
   return { engine, channel };
-}
-
-// Pedestrian-vs-vehicle overlap (center distance in vehicle frame).
-function pedVehicleConflict(world, ped, v) {
-  const p = vehiclePose(world.network, v);
-  const dx = ped.x - p.x;
-  const dy = ped.y - p.y;
-  const along = Math.abs(dx * Math.cos(p.heading) + dy * Math.sin(p.heading));
-  const lat = Math.abs(-dx * Math.sin(p.heading) + dy * Math.cos(p.heading));
-  return along < v.length / 2 + 0.4 && lat < v.width / 2 + 0.4;
 }
 
 describe('M4-02 V2P pedestrians and PSM', () => {
@@ -103,25 +95,11 @@ describe('M4-02 V2P pedestrians and PSM', () => {
     expect(plain.seg).toBeGreaterThan(0);
   });
 
-  it('hidden-pedestrian scenario: full penetration yields fewer conflicts', { timeout: 240000 }, () => {
+  it('hidden-pedestrian scenario: full penetration yields fewer strikes', { timeout: 240000 }, () => {
     const run = (pen) => {
       const { engine } = makeSim(31, { penetrationRate: pen, pedRate: 300, demand: 250 });
-      let conflicts = 0;
-      for (let i = 0; i < 7200; i++) {
-        engine.step();
-        if (engine.world.tick % 10 === 0) {
-          for (const ped of engine.world.pedestrians) {
-            for (const v of engine.world.vehicles) {
-              // Only count conflicts while the vehicle is MOVING: a vehicle
-              // correctly yielded at the crosswalk edge sits near crossing
-              // pedestrians by design, and dwell time would otherwise
-              // dominate the count and invert the comparison.
-              if (v.v > 1 && pedVehicleConflict(engine.world, ped, v)) conflicts += 1;
-            }
-          }
-        }
-      }
-      return conflicts;
+      engine.run(7200);
+      return (engine.world.pedStrikeEvents ?? []).length;
     };
     const base = run(0);
     const v2x = run(1.0);
