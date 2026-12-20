@@ -208,15 +208,15 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 ### Milestone 7: Write-up and ship (Dec 27-28)
 
-**M7-01. README and architecture diagram** `Essential`
+**🟢 M7-01. README and architecture diagram** `Essential` _(reproduce commands smoke-tested; limitations lead with the V2X-adds-delay finding)_
 
 - AC: how to run, how to reproduce experiments, architecture diagram, limitations section.
 
-**M7-02. Devpost description** `Essential`
+**🟡 M7-02. Devpost description** `Essential` — draft in `docs/devpost.md` has every required section; still needs author review plus the demo/repo/video URLs, name and AI-assistance disclosure filled in
 
 - AC: title, problem, solution, impact, technical explanation, development process (challenges, lessons, future work), credits.
 
-**M7-03. Screenshots and diagrams** `Essential`
+**🟢 M7-03. Screenshots and diagrams** `Essential` _(10 gallery images plus 2 pipeline charts, captions and alt text in `docs/visuals.md`)_
 
 - AC: at least 5 visuals including the headline chart and a HUD shot.
 
