@@ -20,11 +20,11 @@
 
 | condition | arm | delay s | throughput /h | stops/veh | TTC | PET | coll | ped | verdict (delay) |
 |---|---|---|---|---|---|---|---|---|---|
-| ch {"latency":0,"jitter":0,"lossRate":0} | v2x pen=1 vs baseline | -2.12±1.46 | 2±8 | -0.08±0.10 | -5±54 | -8.9±3.8 | 0.23±0.21 | -0.5±5.7 | helps |
-| ch {} | v2x pen=1 vs baseline | -1.50±1.48 | 3±9 | 0.10±0.11 | 14±63 | -10.0±3.7 | 0.10±0.15 | 2.6±5.3 | helps |
-| ch {"lossRate":0.3} | v2x pen=1 vs baseline | -1.30±1.19 | 5±9 | 0.34±0.10 | 16±57 | -5.8±3.9 | 0.00±0.10 | 8.1±5.9 | helps |
-| ch {"latency":0.5,"jitter":0.2} | v2x pen=1 vs baseline | 2.39±1.56 | -3±4 | 1.55±0.12 | 23±35 | -1.5±2.9 | -0.03±0.07 | 5.1±5.7 | hurts |
-| ch {"range":80} | v2x pen=1 vs baseline | -2.14±1.00 | 1±6 | 0.05±0.09 | -20±53 | -9.8±3.8 | 0.13±0.23 | 1.9±5.7 | helps |
+| ch {"latency":0,"jitter":0,"lossRate":0} | v2x pen=1 vs baseline | -2.12±1.46 | 2±8 | -0.08±0.10 | -5±54 | -8.9±3.8 | 0.23±0.21 | -16.3±3.0 | helps |
+| ch {} | v2x pen=1 vs baseline | -1.50±1.48 | 3±9 | 0.10±0.11 | 14±63 | -10.0±3.7 | 0.10±0.15 | -13.2±2.8 | helps |
+| ch {"lossRate":0.3} | v2x pen=1 vs baseline | -1.30±1.19 | 5±9 | 0.34±0.10 | 16±57 | -5.8±3.9 | 0.00±0.10 | -7.7±2.7 | helps |
+| ch {"latency":0.5,"jitter":0.2} | v2x pen=1 vs baseline | 2.39±1.56 | -3±4 | 1.55±0.12 | 23±35 | -1.5±2.9 | -0.03±0.07 | -10.7±3.0 | hurts |
+| ch {"range":80} | v2x pen=1 vs baseline | -2.14±1.00 | 1±6 | 0.05±0.09 | -20±53 | -9.8±3.8 | 0.13±0.23 | -13.9±2.8 | helps |
 
 ### E4
 

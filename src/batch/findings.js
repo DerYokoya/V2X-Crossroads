@@ -48,7 +48,10 @@ function table(title, comps) {
 
 export function buildFindings(dir) {
   const e1 = load(dir, 'e1');
-  const base200 = e1.filter((r) => r.policy === 'baseline');
+  // E3 arms run with pedestrians on (pedRate 30), so pair them only with the
+  // pedestrians-on baseline. E1 also holds a no-pedestrian ablation baseline
+  // (0 strikes by construction); mixing it in corrupted the E3 ped column.
+  const base200 = e1.filter((r) => r.policy === 'baseline' && r.pedRate === 30);
   const out = {};
 
   out.e1 = matchedComparisons(e1).map((c) => ({
