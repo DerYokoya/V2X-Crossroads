@@ -12,7 +12,7 @@ A simulator that measures how much connected-vehicle adoption a junction needs �
 
 ## Elevator pitch (about 50 words)
 
-V2X Crossroads is an agent-based simulation of a signalized intersection where cars, pedestrians and ambulances share messages over a lossy radio channel. Every experiment pits V2X against a no-V2X baseline on identical traffic. The finding: at full adoption, V2X cuts delay by about two seconds per trip and pedestrian strikes by roughly 40% — but only once enough vehicles carry a radio, and not at all under extreme channel latency or for emergency preemption.
+V2X Crossroads is an agent-based simulation of a signalized intersection where cars, pedestrians and ambulances share messages over a lossy radio channel. Every experiment pits V2X against a no-V2X baseline on identical traffic. The finding: at full adoption, V2X cuts delay by about two seconds per trip and pedestrian strikes by about half — but only once enough vehicles carry a radio, and not at all under extreme channel latency or for emergency preemption.
 
 ## Track
 
@@ -44,7 +44,7 @@ I ran about 1,700 simulated 30-minute runs (roughly 850 hours of simulated traff
 
 > **In this simulator, V2X reduces delay and pedestrian strikes once adoption is high enough — and the benefit grows with penetration.**
 
-With 100 seeds per arm, delay falls monotonically with adoption: −0.44 ± 0.52 s at 25% (within noise), −0.76 ± 0.61 s at 50%, −1.05 ± 0.67 s at 75%, −1.88 ± 0.71 s at 100%. Pedestrian strikes fall about 14 per 30-minute run at full penetration (−13.7 ± 1.8), and a no-pedestrian ablation shows the vehicle-V2X effect is real on its own (−2.53 ± 0.62 s). Safety improves: PET near-misses fall −10.4 ± 1.7 per run at 100%. The honest caveats: throughput does not rise, extreme channel latency reverses the delay benefit (+2.39 ± 1.56 s at 500 ms + 200 ms jitter), 30% packet loss erodes the pedestrian benefit, and emergency-vehicle signal preemption still does not shorten emergency trips while clearly raising civilian delay (+8.24 ± 3.97 s versus the adaptive signal without it).
+With 100 seeds per arm, delay falls monotonically with adoption: −0.44 ± 0.52 s at 25% (within noise), −0.76 ± 0.61 s at 50%, −1.05 ± 0.67 s at 75%, −1.88 ± 0.71 s at 100%. Pedestrian strikes fall about 14 per 30-minute run at full penetration (−13.7 ± 1.8, roughly half the baseline's 29), and a no-pedestrian ablation shows the vehicle-V2X effect is real on its own (−2.53 ± 0.62 s). Safety improves: PET near-misses fall −10.4 ± 1.7 per run at 100%. The honest caveats: throughput does not rise, extreme channel latency reverses the delay benefit (+2.39 ± 1.56 s at 500 ms + 200 ms jitter), 30% packet loss shrinks the pedestrian benefit (−7.7 ± 2.7 instead of −13.2 ± 2.8 strikes per run), and emergency-vehicle signal preemption still does not shorten emergency trips while clearly raising civilian delay (+8.24 ± 3.97 s versus the adaptive signal without it).
 
 The most useful result for me is the adoption curve itself: at 25% penetration almost nothing changes, which is the situation cities will actually live in for years. A tool that can show *where* the threshold is, and *which* conditions break the benefit, is worth more to a planner than one that always says "yes."
 
@@ -57,7 +57,7 @@ The most useful result for me is the adoption curve itself: at 25% penetration a
 - **Visual layer.** Three.js with instanced meshes (about 50 draw calls in total however many vehicles are on screen), bloom on accent colors only, radial fog to hide the map edge, link arcs drawn from the real message stream, blob shadows, and a camera rig with orbit, free-look, follow and a cinematic drone mode. The renderer only reads world state; it cannot change the simulation.
 - **Stack:** JavaScript (ES modules), Vite, Three.js, Vitest. Over 200 automated tests.
 
-![Architecture](docs/images/01-architecture.png)
+![Architecture](images/01-architecture.png)
 
 ## Development process
 
@@ -67,7 +67,7 @@ The first experiment run came back with V2X *adding* delay at every setting — 
 
 ## Challenges
 
-- **A believable baseline.** My junction's saturation flow came out near 780 vehicles per hour against roughly 2,000 for a real signalized junction, because conflict-zone and gap-acceptance rules are conservative. I documented it rather than adjusting the baseline, and it caps how far the demand sweep can go (E4 stops at 250 veh/h per approach).
+- **A believable baseline.** My junction saturates early because conflict-zone and gap-acceptance rules are conservative: baseline delay doubles between 200 and 250 vehicles per hour per approach, and under extreme overload throughput collapses to about 680 veh/h. I documented it rather than adjusting the baseline, and it caps how far the demand sweep can go (E4 stops at 250 veh/h per approach).
 - **A wrong first result.** The initial experiments showed V2X adding delay everywhere. Chasing that down — rather than shipping the convenient story — is what produced the pedestrian-strike metric and the predictive yield. The honest write-up only exists because the bad result was taken seriously.
 - **Not fooling myself.** I cross-checked generated tables against the written results and caught a loader that could silently read a partial 30-seed run instead of the final 100-seed run. It is fixed, and a test now fails if the in-app results drift from the raw data.
 - **Cost.** V2X broadcast is O(n²) in vehicles, so dense scenarios get slow; the demand sweep stops at 250 vehicles per hour per approach for that reason.

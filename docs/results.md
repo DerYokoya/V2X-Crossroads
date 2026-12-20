@@ -22,16 +22,21 @@ benefit growing with penetration.
   penetration: −0.44±0.52 s at 25% (neutral), −0.76±0.61 at 50%,
   −1.05±0.67 at 75%, −1.88±0.71 at 100%. Pedestrian strikes fall
   −2.9±1.7 → −13.7±1.8 per run across the same sweep.
-- **E4 (demand):** neutral at 50 veh/h (+0.14±0.11, hurts by a hair) and
-  100 (+0.17±0.28), helps from 150 up; largest at oversaturation
-  (−9.29±6.12 s at 250, where the baseline junction is already saturated).
+- **E4 (demand):** slightly worse at 50 veh/h (+0.14±0.11, the CI just
+  excludes zero), within noise at 100 (+0.17±0.28) and 150 (−0.38±0.38),
+  helps from 200 up (−1.50±1.48); largest at 250 (−9.29±6.12 s), where the
+  baseline junction is already struggling.
 - **E3 (network):** every channel condition helps on delay except extreme
-  latency (500 ms + 200 ms jitter: +2.39±1.56 s, hurts). Pedestrian-strike
-  differences under degraded channels are noisy and mostly within CI
-  (+8.1±5.9 at 30% loss is the worst), as expected when PSMs are lost.
+  latency (500 ms + 200 ms jitter: +2.39±1.56 s, hurts). Pedestrian strikes
+  still fall under every channel condition tested; the benefit is smallest
+  at 30% loss (−7.7±2.7 versus −13.2±2.8 on the default channel), as
+  expected when PSMs are lost. (An earlier version of this table paired E3
+  against the wrong baseline and showed strikes rising; fixed in
+  `findings.js`.)
 - **E5 (occlusion):** V2X helps with radio occlusion both on (−1.56±1.54 s)
   and off (−1.89±1.23 s); strikes fall less with occlusion on (−11.7±3.6)
-  than off (−14.7±2.7), the expected hidden-vehicle effect.
+  than off (−14.7±2.7): the expected direction, but the intervals overlap, so
+  the difference is within noise.
 - **E6 (emergency, 20/h/approach):** yield-only and adaptive arms reduce
   overall delay (−4.65±2.03 and −5.42±2.15 s) and pedestrian strikes
   (−18.3, −18.1). The direct paired preemption comparison (adaptive on
@@ -76,8 +81,8 @@ the current results:
 
 ## Validity notes
 
-- E4 stops at 250 veh/h/approach. The baseline junction saturates near 195
-  (docs/baseline.md), and V2X broadcast is O(n²) in vehicles, so runs above
+- E4 stops at 250 veh/h/approach. The baseline junction's delay climbs
+  steeply between 200 and 250 (26 s to 57 s; docs/baseline.md), and V2X broadcast is O(n²) in vehicles, so runs above
   ~300 take minutes each.
 - E3 is paired against the E1 baseline rows (same seeds 1–30, same demand).
 - E6 raises emergency rate from 3 to 20 /h/approach to get a usable sample.

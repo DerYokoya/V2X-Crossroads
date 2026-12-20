@@ -156,7 +156,7 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: at least 30 seeds (100 for headline); benefit vs penetration data produced.
 
-**🟢 M5-04. E3, E4, E5: network, demand, occlusion sweeps** `Essential` _(30 seeds; E4 grid 50–250 veh/h/approach because the junction saturates near 195 and V2X runs above 300 take minutes; helps except extreme latency and lowest demand)_
+**🟢 M5-04. E3, E4, E5: network, demand, occlusion sweeps** `Essential` _(30 seeds; E4 grid 50–250 veh/h/approach because baseline delay climbs steeply between 200 and 250 and V2X runs above 300 take minutes; helps except extreme latency and lowest demand)_
 
 - AC: results identify conditions where V2X helps, is neutral, or hurts.
 
@@ -224,11 +224,11 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: shows live sim, V2X toggle, adoption sweep result, and key findings. Doubles as the YouTube video.
 
-**M7-05. Deploy to GitHub Pages** `Essential`
+**🟡 M7-05. Deploy to GitHub Pages** `Essential` — workflow rewritten for `main` and verified under a sub-path locally; still needs Pages source set to "GitHub Actions" and a check of the public URL on a fresh browser
 
 - AC: public URL works on a fresh browser; Actions workflow builds from main.
 
-**M7-06. Final QA** `Essential`
+**🟡 M7-06. Final QA** `Essential` — clean install, build, lint and full suite pass; claim audit done and corrected (see commit); still needs a fresh-clone check on GitHub and the Devpost placeholders filled
 
 - AC: fresh clone builds; determinism test passes; all links work; limitations stated honestly.
 

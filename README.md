@@ -24,12 +24,12 @@ Paired per-seed difference, V2X minus matched baseline, mean ± 95% CI (negative
 | 100% | −1.88 ± 0.71 s | −13.7 ± 1.8 | −10.4 ± 1.7 | +3 ± 30 |
 
 - **Delay falls with adoption.** It is clearly better than baseline from 50% adoption up (−1.88 ± 0.71 s at 100%).
-- **Pedestrian strikes fall by roughly 40%.** At full penetration the V2X arm records about 14 fewer vehicle–pedestrian strikes per 30-minute run (E1). A no-pedestrian ablation (delay −2.53 ± 0.62 s) shows the vehicle-V2X effect is real on its own.
+- **Pedestrian strikes fall by about half.** At full penetration the V2X arm records about 14 fewer vehicle–pedestrian strikes per 30-minute run, 29.4 down to 15.1 (−49%, E1). A no-pedestrian ablation (delay −2.53 ± 0.62 s) shows the vehicle-V2X effect is real on its own.
 - **Safety improves.** PET near-misses fall steadily with adoption (−10.4 ± 1.7 per run at 100%); TTC near-miss counts are now near-neutral. Collisions are rare and the differences are within noise.
-- **Channel quality matters at the extremes.** Every channel condition tested helps except 500 ms latency with 200 ms jitter (+2.39 ± 1.56 s, hurts). 30% loss still helps on delay but erodes the pedestrian-strike benefit, as expected when PSMs are dropped (E3).
-- **Occlusion costs some benefit, not all of it.** With radio occlusion on, strikes fall −11.7 ± 3.6 per run versus −14.7 ± 2.7 with it off — the expected hidden-vehicle effect, in the right direction this time (E5).
+- **Channel quality matters at the extremes.** Every channel condition tested helps except 500 ms latency with 200 ms jitter (+2.39 ± 1.56 s, hurts). 30% loss still helps on delay (−1.30 ± 1.19 s) but shrinks the pedestrian-strike benefit from −13.2 ± 2.8 to −7.7 ± 2.7 per run, as expected when PSMs are dropped (E3).
+- **Occlusion may cost some benefit, not all of it.** With radio occlusion on, strikes fall −11.7 ± 3.6 per run versus −14.7 ± 2.7 with it off. That is the expected hidden-vehicle direction, but the two intervals overlap, so the difference is within noise (E5).
 - **Emergency preemption still did not pay off.** Versus the adaptive signal without it, preemption did not shorten emergency trips (+1.67 ± 4.31 s, within noise) and clearly raised civilian delay (+8.24 ± 3.97 s) (E6).
-- **Demand:** neutral at 50 veh/h/approach (+0.14 ± 0.11 s), helps from 150 up, and largest at 250 where the baseline junction is already oversaturated (−9.29 ± 6.12 s) (E4).
+- **Demand:** a hair worse at 50 veh/h/approach (+0.14 ± 0.11 s, the interval just excludes zero), within noise at 100 and 150, helps from 200 up (−1.50 ± 1.48 s), and largest at 250 where the baseline junction is already struggling (−9.29 ± 6.12 s) (E4).
 
 An earlier run of these experiments reported V2X *adding* delay everywhere. The cause turned out to be the pedestrian-yield policy, not vehicle-V2X: baseline vehicles have no pedestrian perception at all, so every yield was pure added delay, and most strikes came from vehicles queued at the stop line blocking the crosswalk. Predictive yielding, a yield point outside the crossing, and don't-block-the-box queue placement (all detailed in `docs/results.md`) flipped the sign honestly. Full tables and validity notes: [`docs/results.md`](docs/results.md) and [`docs/e1-e6-findings.md`](docs/e1-e6-findings.md). The same charts are in the app: press **R**.
 
@@ -133,11 +133,11 @@ Use `--workers=N` on multi-core machines. Each run simulates 30 minutes of traff
 
 ## Limitations
 
-**1. V2X helps here, but modestly and conditionally.** Delay falls up to about 1.9 s per trip at full adoption and pedestrian strikes drop roughly 40%, but throughput does not rise, the benefit is within noise at the lowest demand, extreme channel latency reverses it, and emergency preemption still does not shorten emergency trips. This is a result about *this simulator's policies on this junction*, not a claim about real-world V2X performance.
+**1. V2X helps here, but modestly and conditionally.** Delay falls up to about 1.9 s per trip at full adoption and pedestrian strikes drop about half, but throughput does not rise, V2X adds a hair of delay at the lowest demand and is within noise through 150 veh/h/approach, extreme channel latency reverses the delay benefit, and emergency preemption still does not shorten emergency trips. This is a result about *this simulator's policies on this junction*, not a claim about real-world V2X performance.
 
 Other limitations:
 
-- **The baseline junction is conservative.** Conflict-zone and gap-acceptance rules cap saturation near 195 veh/h/approach (about 780 veh/h total), well below the roughly 2000 veh/h of a real signalized junction. Extra braking from V2X warnings may be amplified into queueing by this conservatism. E4 stops at 250 veh/h/approach for this reason. See [`docs/baseline.md`](docs/baseline.md), whose free-flow table predates later changes to the model and should be treated with care.
+- **The baseline junction is conservative.** Conflict-zone and gap-acceptance rules make the junction saturate early. In E4 the baseline's mean delay rises from 26 s at 200 veh/h/approach to 57 s at 250 (it delivers 933 of 1,000 offered veh/h), and under extreme overload (800 veh/h/approach) throughput collapses to about 680 veh/h because through movements starve. A real signalized junction would carry considerably more. Extra braking from V2X warnings may be amplified into queueing by this conservatism. E4 stops at 250 veh/h/approach for this reason. Measurements are in [`docs/baseline.md`](docs/baseline.md).
 - **Single intersection, not a network.** No corridor effects, no green-wave coordination across junctions, no route choice.
 - **Simplified dynamics and drivers.** IDM car-following with sampled reaction delay; vehicles do not change lanes; cyclists were descoped.
 - **V2P benefits are partly built in.** Vehicles have no pedestrian perception except through PSM radio messages, so any yield to a pedestrian is a V2X effect by construction.
