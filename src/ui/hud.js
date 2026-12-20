@@ -53,8 +53,9 @@ const DELTA_LABELS = {
  * @param {(on: boolean) => void} o.onLinks message-link arcs toggled
  * @param {(on: boolean) => void} o.onSplit side-by-side view toggled
  * @param {() => void} o.onTop 'top-down view' pressed
+ * @param {() => void} o.onDrone cinematic drone camera toggled
  */
-export function createHud({ root, initial, onPenetration, onBloom, onLinks, onSplit, onTop }) {
+export function createHud({ root, initial, onPenetration, onBloom, onLinks, onSplit, onTop, onDrone }) {
   const left = el('div', 'col col-left');
   const right = el('div', 'col col-right');
 
@@ -192,6 +193,7 @@ export function createHud({ root, initial, onPenetration, onBloom, onLinks, onSp
   }
   const linksToggle = toggleRow('Message links', 'L', initial.links, (on) => onLinks(on));
   const splitToggle = toggleRow('Side by side: baseline | V2X', 'V', initial.split, (on) => onSplit(on));
+  const droneToggle = toggleRow('Cinematic drone', 'D', false, () => onDrone());
   const topButton = el('button', 'btn', 'Top-down view');
   topButton.type = 'button';
   topButton.addEventListener('click', () => onTop());
@@ -201,9 +203,9 @@ export function createHud({ root, initial, onPenetration, onBloom, onLinks, onSp
   const help = el(
     'div',
     'note',
-    'Drag: orbit · right-drag or Shift: pan · wheel: zoom · click a car: follow it · Esc: release · F: free-look (WASD, Q/E)',
+    'Drag: orbit · right-drag or Shift: pan · wheel: zoom · click a car: follow it · Esc: release · F: free-look (WASD, Q/E) · D: drone',
   );
-  controls.root.append(adoptRow, bloomRow, linksToggle.row, splitToggle.row, camRow, help);
+  controls.root.append(adoptRow, bloomRow, linksToggle.row, splitToggle.row, droneToggle.row, camRow, help);
 
   right.append(deltas.root, feed.root, controls.root);
 
@@ -248,6 +250,7 @@ export function createHud({ root, initial, onPenetration, onBloom, onLinks, onSp
 
       // camera mode, follow readout, side-by-side labels
       setText(modeLabel, view.cameraMode ?? 'top-down');
+      droneToggle.box.checked = view.cameraMode === 'drone';
       const f = view.follow;
       if (f) {
         const radio = f.emergency ? 'emergency' : f.equipped ? 'V2X' : 'no V2X';

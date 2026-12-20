@@ -194,15 +194,15 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: two synchronized scenes (same seed) shown together, or a one-key toggle.
 
-**M6-07. Cinematic drone mode** `Stretch`
+**🟢 M6-07. Cinematic drone mode** `Stretch` _(`D` toggles; analytic path, top speed about 6 m/s, glides in from the current view; any drag takes over)_
 
 - AC: smooth slow-pan camera path, toggleable.
 
-**M6-08. Ambient occlusion or blob shadows** `Stretch`
+**🟢 M6-08. Ambient occlusion or blob shadows** `Stretch` _(first cut: blob shadows only, no AO; they are subtle on the near-black roads by design; `?shadows=0` turns them off)_
 
 - AC: blob shadows under cars at minimum; true AO only if time remains. First cut.
 
-**M6-09. Live results panel** `High`
+**🟢 M6-09. Live results panel** `High` _(R opens it; data distilled from `results/final` by `src/batch/resultsData.js`, with a test that fails if it drifts)_
 
 - AC: precomputed sweep results shown in-app, with the adoption chart.
 

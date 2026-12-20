@@ -1,0 +1,1016 @@
+{
+ "source": "results/final",
+ "warmupSeconds": 300,
+ "metrics": [
+  {
+   "key": "avgDelaySeconds",
+   "label": "Delay",
+   "unit": "s",
+   "digits": 2,
+   "lowerIsBetter": true
+  },
+  {
+   "key": "avgStopsPerVehicle",
+   "label": "Stops per vehicle",
+   "unit": "",
+   "digits": 2,
+   "lowerIsBetter": true
+  },
+  {
+   "key": "throughputPerHour",
+   "label": "Throughput",
+   "unit": "veh/h",
+   "digits": 0,
+   "lowerIsBetter": false
+  },
+  {
+   "key": "petNearMisses",
+   "label": "PET near-misses",
+   "unit": "per run",
+   "digits": 1,
+   "lowerIsBetter": true
+  },
+  {
+   "key": "ttcNearMisses",
+   "label": "TTC near-misses",
+   "unit": "per run",
+   "digits": 0,
+   "lowerIsBetter": true
+  },
+  {
+   "key": "collisions",
+   "label": "Collisions",
+   "unit": "per run",
+   "digits": 2,
+   "lowerIsBetter": true
+  }
+ ],
+ "experiments": {
+  "e1": {
+   "title": "E1  Baseline vs V2X",
+   "seeds": 100,
+   "xLabel": null,
+   "rows": [
+    {
+     "condition": "dem 200",
+     "arm": "v2x pen=1",
+     "x": null,
+     "seeds": 100,
+     "effects": {
+      "avgDelaySeconds": {
+       "mean": 2.889135107201181,
+       "ci95": 0.890714984461574,
+       "n": 100
+      },
+      "avgStopsPerVehicle": {
+       "mean": 0.22300896600891826,
+       "ci95": 0.06116790422763129,
+       "n": 100
+      },
+      "throughputPerHour": {
+       "mean": -0.24,
+       "ci95": 5.855669419382457,
+       "n": 100
+      },
+      "petNearMisses": {
+       "mean": -7.92,
+       "ci95": 1.8608127847255294,
+       "n": 100
+      },
+      "ttcNearMisses": {
+       "mean": 193.87,
+       "ci95": 37.86768956644445,
+       "n": 100
+      },
+      "collisions": {
+       "mean": 0.06,
+       "ci95": 0.07790347822268222,
+       "n": 100
+      },
+      "emAvgDelaySeconds": {
+       "mean": 3.9106248332069384,
+       "ci95": 1.8424398329949383,
+       "n": 100
+      }
+     },
+     "verdict": "hurts"
+    },
+    {
+     "condition": "dem 200",
+     "arm": "v2x-adaptive pen=1",
+     "x": null,
+     "seeds": 100,
+     "effects": {
+      "avgDelaySeconds": {
+       "mean": 3.379288341158447,
+       "ci95": 0.7919358599020357,
+       "n": 100
+      },
+      "avgStopsPerVehicle": {
+       "mean": 0.23827446666223215,
+       "ci95": 0.05967359777201271,
+       "n": 100
+      },
+      "throughputPerHour": {
+       "mean": -0.5520000000000038,
+       "ci95": 5.0512769387407905,
+       "n": 100
+      },
+      "petNearMisses": {
+       "mean": -8.82,
+       "ci95": 2.1331799475161133,
+       "n": 100
+      },
+      "ttcNearMisses": {
+       "mean": 204.95,
+       "ci95": 35.4002150236008,
+       "n": 100
+      },
+      "collisions": {
+       "mean": 0.21,
+       "ci95": 0.11245548793934768,
+       "n": 100
+      },
+      "emAvgDelaySeconds": {
+       "mean": -4.36506928529492,
+       "ci95": 2.671976506770435,
+       "n": 100
+      }
+     },
+     "verdict": "hurts"
+    }
+   ]
+  },
+  "e2": {
+   "title": "E2  Adoption sweep",
+   "seeds": 100,
+   "xLabel": "V2X adoption",
+   "rows": [
+    {
+     "condition": "dem 200",
+     "arm": "pen=0.25",
+     "x": 0.25,
+     "seeds": 100,
+     "effects": {
+      "avgDelaySeconds": {
+       "mean": 0.8477008058389954,
+       "ci95": 0.45791023397685005,
+       "n": 100
+      },
+      "avgStopsPerVehicle": {
+       "mean": 0.06340975342795369,
+       "ci95": 0.031511790156249074,
+       "n": 100
+      },
+      "throughputPerHour": {
+       "mean": -0.2160000000000025,
+       "ci95": 1.2563495759034304,
+       "n": 100
+      },
+      "petNearMisses": {
+       "mean": -1.14,
+       "ci95": 1.4098079554007035,
+       "n": 100
+      },
+      "ttcNearMisses": {
+       "mean": 17.38,
+       "ci95": 13.142789308117807,
+       "n": 100
+      },
+      "collisions": {
+       "mean": 0.08,
+       "ci95": 0.07720298314223745,
+       "n": 100
+      },
+      "emAvgDelaySeconds": {
+       "mean": 0.29801103948856494,
+       "ci95": 1.477225443425925,
+       "n": 100
+      }
+     },
+     "verdict": "hurts"
+    },
+    {
+     "condition": "dem 200",
+     "arm": "pen=0.5",
+     "x": 0.5,
+     "seeds": 100,
+     "effects": {
+      "avgDelaySeconds": {
+       "mean": 1.5109420171344528,
+       "ci95": 0.5392621489119163,
+       "n": 100
+      },
+      "avgStopsPerVehicle": {
+       "mean": 0.12576928913537397,
+       "ci95": 0.03974306924103459,
+       "n": 100
+      },
+      "throughputPerHour": {
+       "mean": -2.1360000000000037,
+       "ci95": 3.56174542413228,
+       "n": 100
+      },
+      "petNearMisses": {
+       "mean": -1.77,
+       "ci95": 1.6586421955712125,
+       "n": 100
+      },
+      "ttcNearMisses": {
+       "mean": 59.41,
+       "ci95": 20.941236817940105,
+       "n": 100
+      },
+      "collisions": {
+       "mean": 0.06,
+       "ci95": 0.0779034782226822,
+       "n": 100
+      },
+      "emAvgDelaySeconds": {
+       "mean": 2.2059387519016775,
+       "ci95": 1.860537416834534,
+       "n": 100
+      }
+     },
+     "verdict": "hurts"
+    },
+    {
+     "condition": "dem 200",
+     "arm": "pen=0.75",
+     "x": 0.75,
+     "seeds": 100,
+     "effects": {
+      "avgDelaySeconds": {
+       "mean": 1.9580483333796104,
+       "ci95": 0.739352765061185,
+       "n": 100
+      },
+      "avgStopsPerVehicle": {
+       "mean": 0.15339698359451837,
+       "ci95": 0.050654682018760555,
+       "n": 100
+      },
+      "throughputPerHour": {
+       "mean": 0.02399999999999636,
+       "ci95": 3.550180040218189,
+       "n": 100
+      },
+      "petNearMisses": {
+       "mean": -4.56,
+       "ci95": 1.8804447632075627,
+       "n": 100
+      },
+      "ttcNearMisses": {
+       "mean": 112.86,
+       "ci95": 26.219994184529636,
+       "n": 100
+      },
+      "collisions": {
+       "mean": 0.16,
+       "ci95": 0.10318831661999679,
+       "n": 100
+      },
+      "emAvgDelaySeconds": {
+       "mean": 1.5354074717620592,
+       "ci95": 2.0503762738662172,
+       "n": 100
+      }
+     },
+     "verdict": "hurts"
+    },
+    {
+     "condition": "dem 200",
+     "arm": "pen=1",
+     "x": 1,
+     "seeds": 100,
+     "effects": {
+      "avgDelaySeconds": {
+       "mean": 2.8353729865680024,
+       "ci95": 0.898468843035354,
+       "n": 100
+      },
+      "avgStopsPerVehicle": {
+       "mean": 0.21443367821181095,
+       "ci95": 0.06259690365851345,
+       "n": 100
+      },
+      "throughputPerHour": {
+       "mean": -0.047999999999997274,
+       "ci95": 5.856615960451749,
+       "n": 100
+      },
+      "petNearMisses": {
+       "mean": -7.99,
+       "ci95": 1.860357084871698,
+       "n": 100
+      },
+      "ttcNearMisses": {
+       "mean": 191.84,
+       "ci95": 37.81159612507328,
+       "n": 100
+      },
+      "collisions": {
+       "mean": 0.05,
+       "ci95": 0.08529805141829194,
+       "n": 100
+      },
+      "emAvgDelaySeconds": {
+       "mean": 2.5686756268577335,
+       "ci95": 2.0101873253276192,
+       "n": 100
+      }
+     },
+     "verdict": "hurts"
+    }
+   ]
+  },
+  "e3": {
+   "title": "E3  Network conditions",
+   "seeds": 30,
+   "xLabel": null,
+   "rows": [
+    {
+     "condition": "ch {\"latency\":0,\"jitter\":0,\"lossRate\":0}",
+     "arm": "v2x pen=1 vs baseline",
+     "x": null,
+     "seeds": 30,
+     "effects": {
+      "avgDelaySeconds": {
+       "mean": 3.3279353143012496,
+       "ci95": 1.5894358056198552,
+       "n": 30
+      },
+      "avgStopsPerVehicle": {
+       "mean": 0.25415815859802166,
+       "ci95": 0.10702500094711327,
+       "n": 30
+      },
+      "throughputPerHour": {
+       "mean": -2.7200000000000157,
+       "ci95": 7.732468867101221,
+       "n": 30
+      },
+      "petNearMisses": {
+       "mean": -6.8,
+       "ci95": 3.8768923106665922,
+       "n": 30
+      },
+      "ttcNearMisses": {
+       "mean": 190.16666666666666,
+       "ci95": 61.403576239070304,
+       "n": 30
+      },
+      "collisions": {
+       "mean": 0.2,
+       "ci95": 0.18079571884871334,
+       "n": 30
+      },
+      "emAvgDelaySeconds": {
+       "mean": 2.728059822657598,
+       "ci95": 4.461854049844799,
+       "n": 30
+      }
+     },
+     "verdict": "hurts"
+    },
+    {
+     "condition": "ch {}",
+     "arm": "v2x pen=1 vs baseline",
+     "x": null,
+     "seeds": 30,
+     "effects": {
+      "avgDelaySeconds": {
+       "mean": 3.4243477115225454,
+       "ci95": 2.1667057687590296,
+       "n": 30
+      },
+      "avgStopsPerVehicle": {
+       "mean": 0.25800475809474016,
+       "ci95": 0.14143383391702827,
+       "n": 30
+      },
+      "throughputPerHour": {
+       "mean": -0.5599999999999985,
+       "ci95": 9.245683727649565,
+       "n": 30
+      },
+      "petNearMisses": {
+       "mean": -7.633333333333334,
+       "ci95": 4.190410223816963,
+       "n": 30
+      },
+      "ttcNearMisses": {
+       "mean": 201.9,
+       "ci95": 84.46266604904247,
+       "n": 30
+      },
+      "collisions": {
+       "mean": 0.03333333333333333,
+       "ci95": 0.11941752391988834,
+       "n": 30
+      },
+      "emAvgDelaySeconds": {
+       "mean": 4.986692333082199,
+       "ci95": 4.228208024467817,
+       "n": 30
+      }
+     },
+     "verdict": "hurts"
+    },
+    {
+     "condition": "ch {\"lossRate\":0.3}",
+     "arm": "v2x pen=1 vs baseline",
+     "x": null,
+     "seeds": 30,
+     "effects": {
+      "avgDelaySeconds": {
+       "mean": 3.088892074294343,
+       "ci95": 1.5485156733554253,
+       "n": 30
+      },
+      "avgStopsPerVehicle": {
+       "mean": 0.41404239260936865,
+       "ci95": 0.11454402413005384,
+       "n": 30
+      },
+      "throughputPerHour": {
+       "mean": 1.9199999999999895,
+       "ci95": 8.321170257220741,
+       "n": 30
+      },
+      "petNearMisses": {
+       "mean": -5.566666666666666,
+       "ci95": 3.795802632577058,
+       "n": 30
+      },
+      "ttcNearMisses": {
+       "mean": 193.06666666666666,
+       "ci95": 70.50589439895198,
+       "n": 30
+      },
+      "collisions": {
+       "mean": 0.13333333333333333,
+       "ci95": 0.1621044670499487,
+       "n": 30
+      },
+      "emAvgDelaySeconds": {
+       "mean": 2.643967472380957,
+       "ci95": 5.2548091047496595,
+       "n": 30
+      }
+     },
+     "verdict": "hurts"
+    },
+    {
+     "condition": "ch {\"latency\":0.5,\"jitter\":0.2}",
+     "arm": "v2x pen=1 vs baseline",
+     "x": null,
+     "seeds": 30,
+     "effects": {
+      "avgDelaySeconds": {
+       "mean": 6.900362757386208,
+       "ci95": 1.4706874030733388,
+       "n": 30
+      },
+      "avgStopsPerVehicle": {
+       "mean": 0.41477380866742397,
+       "ci95": 0.09573575592425869,
+       "n": 30
+      },
+      "throughputPerHour": {
+       "mean": -6.4000000000000075,
+       "ci95": 6.590377043266477,
+       "n": 30
+      },
+      "petNearMisses": {
+       "mean": 1.0333333333333334,
+       "ci95": 3.296710154664757,
+       "n": 30
+      },
+      "ttcNearMisses": {
+       "mean": 143.56666666666666,
+       "ci95": 54.851438764375445,
+       "n": 30
+      },
+      "collisions": {
+       "mean": 0.03333333333333333,
+       "ci95": 0.11941752391988827,
+       "n": 30
+      },
+      "emAvgDelaySeconds": {
+       "mean": 4.350406199743173,
+       "ci95": 4.054053890255453,
+       "n": 30
+      }
+     },
+     "verdict": "hurts"
+    },
+    {
+     "condition": "ch {\"range\":80}",
+     "arm": "v2x pen=1 vs baseline",
+     "x": null,
+     "seeds": 30,
+     "effects": {
+      "avgDelaySeconds": {
+       "mean": 1.8762489849897908,
+       "ci95": 1.423483264075825,
+       "n": 30
+      },
+      "avgStopsPerVehicle": {
+       "mean": 0.1906329332410996,
+       "ci95": 0.08537875017798624,
+       "n": 30
+      },
+      "throughputPerHour": {
+       "mean": -0.7200000000000008,
+       "ci95": 9.67436682172944,
+       "n": 30
+      },
+      "petNearMisses": {
+       "mean": -4.366666666666666,
+       "ci95": 3.73426432216277,
+       "n": 30
+      },
+      "ttcNearMisses": {
+       "mean": 135.73333333333332,
+       "ci95": 65.61795608345997,
+       "n": 30
+      },
+      "collisions": {
+       "mean": 0.16666666666666666,
+       "ci95": 0.17217057222039225,
+       "n": 30
+      },
+      "emAvgDelaySeconds": {
+       "mean": 1.4952008529394434,
+       "ci95": 4.001661720842943,
+       "n": 30
+      }
+     },
+     "verdict": "hurts"
+    }
+   ]
+  },
+  "e4": {
+   "title": "E4  Demand sweep",
+   "seeds": 30,
+   "xLabel": "Demand (veh/h/approach)",
+   "rows": [
+    {
+     "condition": "dem 50",
+     "arm": "v2x pen=1",
+     "x": 50,
+     "seeds": 30,
+     "effects": {
+      "avgDelaySeconds": {
+       "mean": 1.372417348215778,
+       "ci95": 0.3308165903596444,
+       "n": 30
+      },
+      "avgStopsPerVehicle": {
+       "mean": 0.18736832038558981,
+       "ci95": 0.04159158165540941,
+       "n": 30
+      },
+      "throughputPerHour": {
+       "mean": -0.0800000000000002,
+       "ci95": 0.1636000000000004,
+       "n": 30
+      },
+      "petNearMisses": {
+       "mean": 0.1,
+       "ci95": 0.6305019597625116,
+       "n": 30
+      },
+      "ttcNearMisses": {
+       "mean": 4.7,
+       "ci95": 2.515423573823527,
+       "n": 30
+      },
+      "collisions": {
+       "mean": 0,
+       "ci95": 0,
+       "n": 30
+      },
+      "emAvgDelaySeconds": {
+       "mean": 1.412921777296777,
+       "ci95": 0.9743325613111907,
+       "n": 30
+      }
+     },
+     "verdict": "hurts"
+    },
+    {
+     "condition": "dem 100",
+     "arm": "v2x pen=1",
+     "x": 100,
+     "seeds": 30,
+     "effects": {
+      "avgDelaySeconds": {
+       "mean": 1.982235272701737,
+       "ci95": 0.48779053144573997,
+       "n": 30
+      },
+      "avgStopsPerVehicle": {
+       "mean": 0.21458789656137206,
+       "ci95": 0.05362738790093585,
+       "n": 30
+      },
+      "throughputPerHour": {
+       "mean": -0.47999999999999543,
+       "ci95": 4.139234967795461,
+       "n": 30
+      },
+      "petNearMisses": {
+       "mean": -1.3666666666666667,
+       "ci95": 1.5945856032739614,
+       "n": 30
+      },
+      "ttcNearMisses": {
+       "mean": 23.533333333333335,
+       "ci95": 7.215680911678196,
+       "n": 30
+      },
+      "collisions": {
+       "mean": 0,
+       "ci95": 0,
+       "n": 30
+      },
+      "emAvgDelaySeconds": {
+       "mean": 1.6178523772110671,
+       "ci95": 1.3984452441547595,
+       "n": 30
+      }
+     },
+     "verdict": "hurts"
+    },
+    {
+     "condition": "dem 150",
+     "arm": "v2x pen=1",
+     "x": 150,
+     "seeds": 30,
+     "effects": {
+      "avgDelaySeconds": {
+       "mean": 1.7491565989092275,
+       "ci95": 0.46070199156071273,
+       "n": 30
+      },
+      "avgStopsPerVehicle": {
+       "mean": 0.1405264308024058,
+       "ci95": 0.05290187353496893,
+       "n": 30
+      },
+      "throughputPerHour": {
+       "mean": -1.6799999999999955,
+       "ci95": 3.3950653106307485,
+       "n": 30
+      },
+      "petNearMisses": {
+       "mean": -2.966666666666667,
+       "ci95": 2.1357930299676133,
+       "n": 30
+      },
+      "ttcNearMisses": {
+       "mean": 64.9,
+       "ci95": 16.53283855051383,
+       "n": 30
+      },
+      "collisions": {
+       "mean": 0.13333333333333333,
+       "ci95": 0.16210446704994866,
+       "n": 30
+      },
+      "emAvgDelaySeconds": {
+       "mean": 2.695623006326661,
+       "ci95": 1.9978833239488651,
+       "n": 30
+      }
+     },
+     "verdict": "hurts"
+    },
+    {
+     "condition": "dem 200",
+     "arm": "v2x pen=1",
+     "x": 200,
+     "seeds": 30,
+     "effects": {
+      "avgDelaySeconds": {
+       "mean": 3.424347711522546,
+       "ci95": 2.1667057687590296,
+       "n": 30
+      },
+      "avgStopsPerVehicle": {
+       "mean": 0.2580047580947401,
+       "ci95": 0.14143383391702827,
+       "n": 30
+      },
+      "throughputPerHour": {
+       "mean": -0.5599999999999985,
+       "ci95": 9.245683727649565,
+       "n": 30
+      },
+      "petNearMisses": {
+       "mean": -7.633333333333334,
+       "ci95": 4.190410223816963,
+       "n": 30
+      },
+      "ttcNearMisses": {
+       "mean": 201.9,
+       "ci95": 84.46266604904244,
+       "n": 30
+      },
+      "collisions": {
+       "mean": 0.03333333333333333,
+       "ci95": 0.1194175239198883,
+       "n": 30
+      },
+      "emAvgDelaySeconds": {
+       "mean": 4.9866923330822,
+       "ci95": 4.228208024467817,
+       "n": 30
+      }
+     },
+     "verdict": "hurts"
+    },
+    {
+     "condition": "dem 250",
+     "arm": "v2x pen=1",
+     "x": 250,
+     "seeds": 30,
+     "effects": {
+      "avgDelaySeconds": {
+       "mean": 3.7431559837620774,
+       "ci95": 6.335957162961371,
+       "n": 30
+      },
+      "avgStopsPerVehicle": {
+       "mean": 0.24824126977695665,
+       "ci95": 0.25332580223962414,
+       "n": 30
+      },
+      "throughputPerHour": {
+       "mean": 5.919999999999989,
+       "ci95": 12.65870208392848,
+       "n": 30
+      },
+      "petNearMisses": {
+       "mean": -15.4,
+       "ci95": 4.7406051410603975,
+       "n": 30
+      },
+      "ttcNearMisses": {
+       "mean": 326.93333333333334,
+       "ci95": 348.3780807550482,
+       "n": 30
+      },
+      "collisions": {
+       "mean": 0.2,
+       "ci95": 0.18079571884871334,
+       "n": 30
+      },
+      "emAvgDelaySeconds": {
+       "mean": -1.001599748454005,
+       "ci95": 11.781290353741799,
+       "n": 30
+      }
+     },
+     "verdict": "neutral"
+    }
+   ]
+  },
+  "e5": {
+   "title": "E5  Radio occlusion",
+   "seeds": 30,
+   "xLabel": null,
+   "rows": [
+    {
+     "condition": "ch {\"occlusion\":true}",
+     "arm": "pen=1 vs pen=0",
+     "x": null,
+     "seeds": 30,
+     "effects": {
+      "avgDelaySeconds": {
+       "mean": 3.278382600042941,
+       "ci95": 2.196086051419611,
+       "n": 30
+      },
+      "avgStopsPerVehicle": {
+       "mean": 0.24248221444147167,
+       "ci95": 0.14649216513324478,
+       "n": 30
+      },
+      "throughputPerHour": {
+       "mean": -0.1599999999999947,
+       "ci95": 9.309103227597644,
+       "n": 30
+      },
+      "petNearMisses": {
+       "mean": -8.033333333333333,
+       "ci95": 4.285685626844973,
+       "n": 30
+      },
+      "ttcNearMisses": {
+       "mean": 195.76666666666668,
+       "ci95": 84.49932828430676,
+       "n": 30
+      },
+      "collisions": {
+       "mean": 0,
+       "ci95": 0.1698280063008982,
+       "n": 30
+      },
+      "emAvgDelaySeconds": {
+       "mean": 2.938063364828231,
+       "ci95": 4.58742975331395,
+       "n": 30
+      }
+     },
+     "verdict": "hurts"
+    },
+    {
+     "condition": "ch {\"occlusion\":false}",
+     "arm": "pen=1 vs pen=0",
+     "x": null,
+     "seeds": 30,
+     "effects": {
+      "avgDelaySeconds": {
+       "mean": 12.109112516997063,
+       "ci95": 2.582862382981827,
+       "n": 30
+      },
+      "avgStopsPerVehicle": {
+       "mean": 0.7285599383553241,
+       "ci95": 0.12791563678914025,
+       "n": 30
+      },
+      "throughputPerHour": {
+       "mean": -2.4799999999999955,
+       "ci95": 10.427340012975833,
+       "n": 30
+      },
+      "petNearMisses": {
+       "mean": -7.566666666666666,
+       "ci95": 4.513170169825282,
+       "n": 30
+      },
+      "ttcNearMisses": {
+       "mean": 415.8,
+       "ci95": 84.22101703475099,
+       "n": 30
+      },
+      "collisions": {
+       "mean": 0.13333333333333333,
+       "ci95": 0.23477523285407625,
+       "n": 30
+      },
+      "emAvgDelaySeconds": {
+       "mean": 10.633865167119001,
+       "ci95": 6.7556946379746385,
+       "n": 30
+      }
+     },
+     "verdict": "hurts"
+    }
+   ]
+  },
+  "e6": {
+   "title": "E6  Emergency priority",
+   "seeds": 30,
+   "xLabel": null,
+   "rows": [
+    {
+     "condition": "em 20/h/approach",
+     "arm": "v2x (yield only)",
+     "x": null,
+     "seeds": 30,
+     "effects": {
+      "avgDelaySeconds": {
+       "mean": 0.31427863731583844,
+       "ci95": 2.958156808490131,
+       "n": 30
+      },
+      "avgStopsPerVehicle": {
+       "mean": 0.06909183696747799,
+       "ci95": 0.156527375209668,
+       "n": 30
+      },
+      "throughputPerHour": {
+       "mean": -4.6400000000000095,
+       "ci95": 12.604341280795222,
+       "n": 30
+      },
+      "petNearMisses": {
+       "mean": -9.566666666666666,
+       "ci95": 3.9301925509506397,
+       "n": 30
+      },
+      "ttcNearMisses": {
+       "mean": 160.86666666666667,
+       "ci95": 120.19527338559344,
+       "n": 30
+      },
+      "collisions": {
+       "mean": 0.2,
+       "ci95": 0.15189878662882844,
+       "n": 30
+      },
+      "emAvgDelaySeconds": {
+       "mean": 2.2491305617288884,
+       "ci95": 3.018966769652356,
+       "n": 30
+      }
+     },
+     "verdict": "neutral"
+    },
+    {
+     "condition": "em 20/h/approach",
+     "arm": "adaptive, no preemption",
+     "x": null,
+     "seeds": 30,
+     "effects": {
+      "avgDelaySeconds": {
+       "mean": 0.3135172115141311,
+       "ci95": 2.660953170803316,
+       "n": 30
+      },
+      "avgStopsPerVehicle": {
+       "mean": 0.047806587351537394,
+       "ci95": 0.15674032890867645,
+       "n": 30
+      },
+      "throughputPerHour": {
+       "mean": -5.360000000000006,
+       "ci95": 14.220225398281524,
+       "n": 30
+      },
+      "petNearMisses": {
+       "mean": -9.633333333333333,
+       "ci95": 3.771409775461219,
+       "n": 30
+      },
+      "ttcNearMisses": {
+       "mean": 137.76666666666668,
+       "ci95": 128.05402120519636,
+       "n": 30
+      },
+      "collisions": {
+       "mean": 0.16666666666666666,
+       "ci95": 0.1415233385840818,
+       "n": 30
+      },
+      "emAvgDelaySeconds": {
+       "mean": 3.6091590577785935,
+       "ci95": 2.901642927171284,
+       "n": 30
+      }
+     },
+     "verdict": "neutral"
+    },
+    {
+     "condition": "em 20/h/approach",
+     "arm": "adaptive + preemption",
+     "x": null,
+     "seeds": 30,
+     "effects": {
+      "avgDelaySeconds": {
+       "mean": 12.244806249772784,
+       "ci95": 6.35546228214178,
+       "n": 30
+      },
+      "avgStopsPerVehicle": {
+       "mean": 0.6822738808848946,
+       "ci95": 0.30886610819607263,
+       "n": 30
+      },
+      "throughputPerHour": {
+       "mean": -11.200000000000012,
+       "ci95": 10.384368103565318,
+       "n": 30
+      },
+      "petNearMisses": {
+       "mean": -12.866666666666667,
+       "ci95": 3.773002651425365,
+       "n": 30
+      },
+      "ttcNearMisses": {
+       "mean": 450.8333333333333,
+       "ci95": 183.9367218503751,
+       "n": 30
+      },
+      "collisions": {
+       "mean": 0.1,
+       "ci95": 0.15030817958639076,
+       "n": 30
+      },
+      "emAvgDelaySeconds": {
+       "mean": 8.218650509319327,
+       "ci95": 6.271181222397402,
+       "n": 30
+      }
+     },
+     "verdict": "hurts"
+    }
+   ]
+  }
+ }
+}

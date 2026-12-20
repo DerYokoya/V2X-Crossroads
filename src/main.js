@@ -6,6 +6,7 @@ import { createArcLayer } from './render/arcLayer.js';
 import { createCameraRig } from './render/cameraRig.js';
 import { vehiclePose } from './agents/vehicle.js';
 import { createHud } from './ui/hud.js';
+import { createResultsPanel } from './ui/results.js';
 import { bindControls } from './ui/controls.js';
 import { hudView, followView } from './ui/hudModel.js';
 import { V2X, DEMAND, TICKS_PER_SECOND } from './sim/config.js';
@@ -22,6 +23,7 @@ import { V2X, DEMAND, TICKS_PER_SECOND } from './sim/config.js';
 //   pr=X        device-pixel-ratio cap (default 1.5)
 //   links=0     start with message link arcs hidden (L toggles)
 //   split=1     start side by side: baseline | V2X (V toggles)
+//   shadows=0   turn blob shadows off (a weak GPU may prefer it)
 const params = new URLSearchParams(window.location.search);
 const num = (key, fallback) => {
   const v = Number.parseFloat(params.get(key) ?? '');
@@ -36,6 +38,7 @@ const warmupSeconds = Math.max(0, num('warmup', 0));
 const initialPenetration = Math.min(1, Math.max(0, num('pen', V2X.penetrationRate * 100) / 100));
 const initialBloom = Math.max(0, num('bloom', BLOOM_DEFAULTS.strength));
 const pixelRatioCap = num('pr', 1.5);
+const shadows = params.get('shadows') !== '0';
 
 // A live V2X run plus a shadow baseline on the same seed, stepped in lockstep.
 const makePair = (penetrationRate) => {
@@ -53,6 +56,7 @@ const renderer = createRenderer({
   canvas: canvasLive,
   bloom: { strength: initialBloom },
   pixelRatioCap,
+  shadows,
 });
 let rendererBase = null; // created the first time side-by-side is switched on
 const arcs = createArcLayer({ scene: renderer.scene });
@@ -91,6 +95,7 @@ function setSplit(on) {
       canvas: canvasBase,
       bloom: { strength: renderer.getBloom().strength },
       pixelRatioCap,
+      shadows,
     });
     controls.addTarget({ canvas: canvasBase, renderer: rendererBase, source: 'base' });
   }
@@ -116,7 +121,11 @@ const hud = createHud({
   onLinks: setLinks,
   onSplit: setSplit,
   onTop: () => rig.setTop(),
+  onDrone: () => rig.toggleDrone(),
 });
+
+// Precomputed experiment results (M6-09). The chart marks the live adoption rate.
+createResultsPanel({ root: document.getElementById('hud-root'), getLivePenetration: () => pair.live.penetrationRate });
 
 const controls = bindControls({
   rig,
