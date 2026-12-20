@@ -16,8 +16,16 @@ import { matchedComparisons } from './aggregate.js';
 
 export function load(dir, id) {
   const d = join(dir, id.split('-')[0]);
-  const f = readdirSync(d).find((n) => n.startsWith('experiments-') && n.endsWith('.json') && !n.includes('summary'));
-  return JSON.parse(readFileSync(join(d, f), 'utf8')).results;
+  const files = readdirSync(d).filter((n) => n.startsWith('experiments-') && n.endsWith('.json') && !n.includes('summary'));
+  // A directory can hold an early partial run (timestamped name) next to the
+  // final merged run (e.g. 30 seeds and 100 seeds in e1/e2). Always use the
+  // one with the most runs, never just the first file alphabetically.
+  let best = null;
+  for (const f of files) {
+    const results = JSON.parse(readFileSync(join(d, f), 'utf8')).results;
+    if (!best || results.length > best.length) best = results;
+  }
+  return best;
 }
 
 export function verdict(d) {
