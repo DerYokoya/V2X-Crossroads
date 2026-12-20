@@ -1,36 +1,69 @@
 # V2X Crossroads
 
-Agent-based V2X (vehicle-to-everything) intersection simulator for the UrbanForge
-Hackathon. A fixed-timestep traffic sim models an isolated four-leg signalized
-junction; vehicles, pedestrians, and emergency vehicles exchange typed BSM/SPaT/
-PRM/PSM messages over a configurable lossy channel, and experiments compare
-baseline vs V2X policies on identical seeds.
+An agent-based simulator of a signalized four-way intersection, built to answer one question honestly: **how much V2X (vehicle-to-everything) adoption does it take before connected vehicles make a junction better, and when does it make things worse?**
+
+Vehicles, pedestrians and emergency vehicles exchange typed messages (BSM, SPaT, PSM, PRM) over a lossy radio channel. Every experiment compares a V2X arm against a no-V2X baseline on **identical seeds**, and reports paired differences with 95% confidence intervals. A live 3D view runs the same engine in the browser.
+
+Built solo for the UrbanForge Hackathon (track: Smart Transportation).
+
+![V2X Crossroads live view: gray cars have no V2X radio, cyan cars do; cyan arcs are delivered messages, amber arcs ending in a cross are dropped packets](docs/images/02-hud-top-down.png)
+
+**Live demo:** _add the GitHub Pages URL here after deploying (M7-05)_
+
+## What the experiments found
+
+> In this simulator, V2X does **not** reduce delay or raise throughput at any adoption level, demand level or channel quality tested. Safety effects are mixed. The result is reported as measured; nothing was tuned to favor V2X.
+
+Paired per-seed difference, V2X minus matched baseline, mean ± 95% CI (negative delay means V2X is better). Demand is 200 veh/h per approach, after a 300 s warm-up.
+
+| V2X adoption (E2, 100 seeds) | Delay | Throughput | PET near-misses / run | TTC near-miss samples / run |
+| --- | --- | --- | --- | --- |
+| 25% | +0.85 ± 0.46 s | no change | −1.1 ± 1.4 | +17 ± 13 |
+| 50% | +1.51 ± 0.54 s | no change | −1.8 ± 1.7 | +59 ± 21 |
+| 75% | +1.96 ± 0.74 s | no change | −4.6 ± 1.9 | +113 ± 26 |
+| 100% | +2.84 ± 0.90 s | no change | −8.0 ± 1.9 | +192 ± 38 |
+
+- **Delay rises with adoption.** It is clearly worse than baseline at every adoption level shown.
+- **Safety is mixed.** Post-encroachment-time (PET) near-misses fall as adoption rises (clearly so from 75%), while time-to-collision (TTC) near-miss counts rise. Collisions are rare and the differences are small (at most about 0.2 per run); most are within noise, though the adaptive-signal arm in E1 shows +0.21 ± 0.11 per run.
+- **Channel quality is not the bottleneck.** Every channel condition tested is worse than baseline. 500 ms latency with 200 ms jitter is worst (+6.9 ± 1.5 s); 30% loss and an 80 m range are no worse than the default channel (E3).
+- **More radio coverage hurt.** With radio occlusion switched off, V2X is worse (+12.1 ± 2.6 s versus +3.3 ± 2.2 s with occlusion), because many more messages are received (E5).
+- **Emergency preemption did not pay off.** Preemption did not shorten emergency trips (+8.2 ± 6.3 s versus baseline) and raised overall delay by +11.9 ± 6.1 s compared with the adaptive signal without it (E6).
+- **Demand:** the delay penalty is +1.4 ± 0.3 s at 50 veh/h/approach and neutral at 250, where the junction is already oversaturated; the PET benefit grows with demand (E4).
+
+Why V2X adds delay here is **not yet explained**. The candidate causes (collision warnings that brake when the baseline would not, a conservative junction that turns extra braking into queueing, preemption's extra clearance time) are untested hypotheses, not conclusions. Full tables and validity notes: [`docs/results.md`](docs/results.md) and [`docs/e1-e6-findings.md`](docs/e1-e6-findings.md). The same charts are in the app: press **R**.
 
 ## Quick start
 
+Requires Node 22.12 or newer (the test runner needs it; developed on Node 22).
+
 ```bash
 npm install
-npm run dev        # visual demo (add ?speed=20 to fast-forward)
-npm test           # full test suite (determinism + collision tests)
-npm run lint       # eslint
+npm run dev        # live 3D view at the URL Vite prints
+npm test           # full suite, incl. determinism and V2X-at-0%-equals-baseline checks
+npm run lint
+npm run build      # static site in dist/ (deployable to GitHub Pages)
 ```
 
-## Layout
+Some tests run long simulations; on a single core the full suite takes several minutes.
 
-- `src/sim/` — fixed-timestep engine, world state, RNG streams, network geometry, signals
-- `src/agents/` — vehicle (IDM + route following), pedestrian, spawn systems
-- `src/v2x/` — message types, channel model (latency/jitter/loss/range/occlusion), V2V system, stats
-- `src/policy/` — fixed-time and adaptive signal controllers, policy presets
-- `src/metrics/` — conflicts (collisions/TTC/PET), flow, emissions
-- `src/batch/` — experiment harness and runners
-- `src/render/` — read-only Three.js renderer: palette, materials, bloom, radial fog, link arcs, camera rig, blob shadows
-- `src/ui/` — DOM HUD (telemetry panels, message feed, adoption slider)
-- `src/session.js` — live V2X run + same-seed shadow baseline for the HUD
-- `docs/baseline.md` — measured baseline sanity numbers
+## Using the live view
 
-## Live view (M6)
+The app runs a V2X run and, in lockstep, a baseline run on the same seed, so the HUD deltas are real same-seed comparisons (single runs: direction only; the confidence intervals are in the results panel).
 
-`npm run dev` opens the live scene. Optional URL parameters:
+![Side by side: baseline on the left, V2X at 60% adoption on the right, same seed and signal phase](docs/images/03-split-baseline-vs-v2x.png)
+
+| Key / mouse | Action |
+| --- | --- |
+| drag, wheel, right-drag or Shift-drag | orbit, zoom, pan |
+| click a car | follow it (Esc releases; Esc again returns to top-down) |
+| `T` / `F` | top-down view / free-look fly camera (WASD, Q/E, Shift = faster) |
+| `D` | cinematic drone: a slow pan around the junction (drag to take over) |
+| `L` / `V` | message-link arcs / side-by-side baseline vs V2X |
+| `R` | experiment results panel with the adoption chart |
+
+Colors: cyan = V2X vehicle, gray = no V2X, amber = signals and warnings, crimson = near-miss or collision. Link arcs come from a rate-limited **sample** of the real message stream (cyan = delivered, amber ending in a cross = dropped), so they show the character of the traffic, not every packet. The adoption slider restarts the run on the same seed.
+
+Optional URL parameters:
 
 | Param | Meaning | Default |
 | --- | --- | --- |
@@ -39,59 +72,80 @@ npm run lint       # eslint
 | `pen=N` | initial V2X adoption, percent | 50 |
 | `demand=N` | vehicles/hour/approach (try 900 for a crowd) | 200 |
 | `policy=v2x-adaptive` | adaptive signal instead of fixed-time | `v2x` |
-| `bloom=X` | bloom strength, `0` turns it off | 0.9 |
 | `warmup=N` | pre-run N sim seconds so the road starts busy | 0 |
-| `pr=X` | device-pixel-ratio cap (lower it on a weak GPU) | 1.5 |
-| `links=0` | start with message link arcs hidden | on |
-| `shadows=0` | turn blob shadows off | on |
-| `split=1` | start side by side: baseline \| V2X | off |
+| `bloom=X` | bloom strength, `0` turns it off | 0.9 |
+| `pr=X` | device-pixel-ratio cap (lower on a weak GPU) | 1.5 |
+| `links=0`, `shadows=0`, `split=1` | start with arcs off / shadows off / side by side | |
 
-Controls: drag to orbit, right-drag or Shift-drag to pan, wheel to zoom, click
-a car to follow it, `Esc` to release (press again for top-down), `T` top-down,
-`F` free-look (WASD to move, Q/E down/up, Shift faster), `L` message links,
-`V` side by side, `D` cinematic drone (a slow pan around the junction; drag to take over), `R` results. Link arcs are drawn from a rate-limited sample of the real
-V2X messages (cyan = delivered, amber with a cross = dropped), so they show
-the character of the traffic, not every packet.
+## Architecture
 
-Results panel (`R` or the Results button): the precomputed experiment results,
-with the adoption chart (V2X minus baseline, paired per seed, 95% CI) and a
-metric selector. It reads `src/ui/resultsData.json`, which is distilled from
-`results/final`; after re-running experiments, refresh it with
-`npm run results:data` (a test fails if the committed file is out of date).
+![Architecture: one headless simulation core feeding both the batch experiments and the browser app](docs/images/01-architecture.png)
 
-Colours: cyan = V2X vehicle, gray = no V2X, amber = signals and warnings,
-crimson = near-miss or collision. The HUD runs a second, baseline run on the
-same seed and shows live V2X-minus-baseline deltas. These are single-run
-numbers (direction only); the confidence intervals are in `docs/results.md`.
-The adoption slider restarts the run on the same seed. The live run uses the
-same system list as the experiments (`src/policy/buildSystems.js`).
+The simulation core (`src/sim`, `agents`, `v2x`, `policy`, `metrics`) never imports Three.js or touches the DOM, so it runs unchanged in Node (experiments, tests) and in the browser. `src/policy/buildSystems.js` builds the engine's system list for both consumers, so the live view has no separate "demo physics".
 
-## Scope checkpoint (M4-04, Dec 24)
+| Path | Contents |
+| --- | --- |
+| `src/sim/` | fixed-timestep engine (0.05 s), seeded RNG streams, junction geometry, signals, line-of-sight occlusion |
+| `src/agents/` | vehicles (IDM car-following, routing, reaction delay), pedestrians, spawning |
+| `src/v2x/` | message types, channel model, V2V/V2I system, network stats, sampled message trace |
+| `src/policy/` | fixed-time and adaptive signals, policy presets, `buildSystems` |
+| `src/metrics/` | flow, conflicts (collision, TTC, PET), fuel/CO2 proxy |
+| `src/batch/` | experiment definitions and runner, aggregation, findings, charts, results-data builder |
+| `src/render/` | read-only Three.js renderer: instanced meshes, bloom, radial fog, link arcs, blob shadows, camera rig |
+| `src/ui/` | HUD, controls, results panel |
+| `src/session.js` | live V2X run plus same-seed shadow baseline |
+| `results/final/` | raw rows, merged data, summaries and SVG charts |
+| `docs/` | `results.md`, `e1-e6-findings.md`, `baseline.md`, visuals, write-up |
 
-All essential milestones (M1–M3) and the high-priority stretch item (emergency
-priority) shipped. Both remaining stretch items were implemented and kept:
+Design rules: no `Math.random()` or wall-clock inside the core (three seeded streams: demand, behavior, network, so V2X randomness can never perturb traffic demand); the renderer only reads world state; the same seed always gives an identical run.
 
-- **V2P pedestrians (M4-02)** — kept. PSM broadcasts and crosswalk yield show a
-  measurable hidden-pedestrian improvement.
-- **Platooning (M4-03)** — kept but reported honestly: equipped followers close
-  gaps ~33%, throughput is neutral, and tighter gaps raise near-miss/stops
-  counts in dense traffic. `world.platoon = false` disables it for ablation.
-- **Cyclists** — descoped, not implemented.
+## The model in brief
 
-Known limitations documented in `docs/baseline.md`: saturation flow is
-conservative (~800 veh/h vs ~2000 real) due to whole-path zone exclusion plus
-gap acceptance; temporal gap acceptance / reservations are the M3+ answer.
+- **Junction:** one isolated four-leg signalized intersection, one or two lanes per approach, left/through/right movements, corner buildings. Fixed-time baseline plan: 20 s green per axis, 3 s yellow, 1 s all-red.
+- **Drivers:** IDM car-following, per-driver reaction delay, a small share of yellow and red violators, gap acceptance at conflict zones. Fleet mix 75% cars, 15% vans, 10% trucks (trucks block line of sight).
+- **V2X, per equipped vehicle (equipment is decided at spawn):** BSMs at 10 Hz; collision warnings from time-to-collision with automatic braking; SPaT speed advisory at 1 Hz; yielding to emergency vehicles; short-gap platooning; pedestrian PSMs at 2 Hz for crosswalk yielding. Unequipped vehicles neither send nor receive.
+- **V2X infrastructure:** SPaT broadcast, and an adaptive signal that skips or extends green from V2I reports, with optional emergency preemption.
+- **Channel (defaults):** 100 ms latency, 50 ms jitter, 5% loss, 300 m range, with radio line of sight blocked by buildings and large vehicles. These are simplified abstractions chosen within published DSRC and C-V2X ranges, not a radio-level model.
+- **Metrics:** throughput, delay, stops, idle share; collisions, near-misses by TTC (< 1.5 s, closest approach < 8 m) and PET (< 2 s); a fuel/CO2 **proxy**; network stats (sent, delivered, dropped, latency).
 
-## Reproduce the experiments (M5)
+## Reproduce the experiments
+
+All sweeps run headless in Node. Every config runs the same seed list, so seed *i* of one arm pairs with seed *i* of another. Experiment IDs: `e1-baseline-vs-v2x`, `e2-adoption-sweep`, `e3-network-sweep`, `e4-demand-sweep`, `e5-occlusion-sweep`, `e6-emergency-priority`.
 
 ```bash
+# run one experiment (final results used 100 seeds for E1/E2 and 30 for E3-E6)
 node src/batch/runExperiments.js --experiment=e2-adoption-sweep --seeds=100 --out=results/final/e2
+
+# long runs can be split into seed chunks and merged
 node src/batch/runExperiments.js --experiment=e4-demand-sweep --seeds=30 --seed-start=1 --out=results/final/e4/chunks
 node src/batch/merge.js results/final/e4/experiments-e4-demand-sweep.json results/final/e4/chunks/*.json
-node src/batch/findings.js                        # paired effects table (E1-E6)
-node src/batch/charts.js --findings=results/final # SVG charts -> results/final/charts
+
+# analysis
+node src/batch/findings.js                         # paired effects table, E1-E6
+node src/batch/charts.js --findings=results/final  # SVG charts -> results/final/charts
+npm run results:data                               # refresh the in-app results panel data
 ```
 
-Raw rows, merged data and charts are in `results/final/`; the findings table is
-`docs/e1-e6-findings.md` and the discussion is `docs/results.md`. Experiments
-are chunkable with `--seed-start`; use `--workers=N` on multi-core machines.
+Use `--workers=N` on multi-core machines. Each run simulates 30 minutes of traffic with a 300 s warm-up excluded from the statistics. Runs above about 300 veh/h/approach take minutes each because V2X broadcast is O(n²) in vehicles.
+
+**Checks that keep it honest:** the same seed gives an identical world-state hash (`src/sim/determinism.test.js`); a V2X run at 0% adoption equals the baseline; a test fails if the app's results data drifts from `results/final`; and a test checks that the live app and the batch harness produce the same message counts and conflict counts for the same configuration.
+
+## Limitations
+
+**1. In this model, V2X adds delay.** At every adoption level, demand and channel setting tested, the V2X arm has equal or higher delay than the baseline, and no setting raised throughput. This is a result about *this simulator's policies on this junction*, not a claim about real-world V2X performance. The cause has not been established (see above), and the experiments cannot separate a genuine cost of the policies from an artifact of the model.
+
+Other limitations:
+
+- **The baseline junction is conservative.** Conflict-zone and gap-acceptance rules cap saturation near 195 veh/h/approach (about 780 veh/h total), well below the roughly 2000 veh/h of a real signalized junction. Extra braking from V2X warnings may be amplified into queueing by this conservatism. E4 stops at 250 veh/h/approach for this reason. See [`docs/baseline.md`](docs/baseline.md), whose free-flow table predates later changes to the model and should be treated with care.
+- **Single intersection, not a network.** No corridor effects, no green-wave coordination across junctions, no route choice.
+- **Simplified dynamics and drivers.** IDM car-following with sampled reaction delay; vehicles do not change lanes; cyclists were descoped.
+- **V2P benefits are partly built in.** Vehicles have no pedestrian perception except through PSM radio messages, so any yield to a pedestrian is a V2X effect by construction.
+- **Safety metrics are surrogates.** TTC near-misses are counted by sampling once per simulated second, so a lasting close pair counts repeatedly. They measure conflict exposure, not crashes, and collisions are too rare here to detect differences reliably. The live HUD's counts use the same definition.
+- **Fuel and CO2 are a proxy** from idle time and stop counts, not a validated emissions model.
+- **The channel is an abstraction** of DSRC and C-V2X (latency, jitter, loss, range, line of sight), not a radio simulation.
+- **Sweep design.** The adoption sweep uses 0/25/50/75/100%, not 10% steps. E3 to E6 use 30 seeds (E1/E2 use 100). E6 raises the emergency-vehicle rate from 3 to 20 per hour per approach to get enough samples.
+- **Relative effects only.** Results show relative differences under stated assumptions. They are not predictions for any real city and the model is not calibrated against field data.
+
+## Credits
+
+Built with [Three.js](https://threejs.org), [Vite](https://vitejs.dev) and [Vitest](https://vitest.dev). Channel defaults sit within published DSRC and C-V2X ranges; all traffic, driver and V2X behavior is implemented in this repository.
