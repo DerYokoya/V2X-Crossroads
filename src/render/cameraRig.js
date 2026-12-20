@@ -14,7 +14,7 @@
 
 import * as THREE from 'three';
 
-export const MODES = Object.freeze(['top', 'orbit', 'free', 'follow']);
+export const MODES = Object.freeze(['top', 'orbit', 'free', 'follow', 'drone']);
 
 const PITCH_MIN = THREE.MathUtils.degToRad(6);
 const PITCH_MAX = THREE.MathUtils.degToRad(88.5); // never exactly 90: lookAt would degenerate
@@ -25,6 +25,28 @@ const FOLLOW_DEFAULT_PITCH = THREE.MathUtils.degToRad(32);
 const FREE_SPEED = 40; // m/s, doubled while the fast key is held
 const NEAR = 0.5;
 const FAR = 2500;
+
+const DRONE_BLEND_SECONDS = 2.5; // glide from wherever the camera was onto the drone path
+
+/**
+ * The cinematic drone path (M6-07): an analytic function of time, so it is
+ * smooth by construction (every term is a slow sinusoid; no keyframes, no
+ * corners). The drone laps the junction about once every 2 minutes, drifting in
+ * radius and altitude at different slow rates so the shot never repeats
+ * exactly, while the look-at point wanders gently around the junction centre.
+ * Top speed is about 6 m/s.
+ * @param {number} t seconds on the drone clock
+ * @returns {{position: THREE.Vector3, target: THREE.Vector3}}
+ */
+export function dronePose(t) {
+  const yaw = 0.045 * t + 0.35 * Math.sin(0.021 * t);
+  const radius = 85 + 28 * Math.sin(0.083 * t + 0.6);
+  const altitude = 38 + 16 * Math.sin(0.061 * t + 2.0);
+  return {
+    position: new THREE.Vector3(radius * Math.sin(yaw), altitude, radius * Math.cos(yaw)),
+    target: new THREE.Vector3(10 * Math.sin(0.037 * t), 4, 10 * Math.cos(0.029 * t)),
+  };
+}
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -57,6 +79,10 @@ export function createCameraRig({ camera, applyTop, onManual = () => {}, onMode 
     dist: FOLLOW_DEFAULT_DIST,
     primed: false,
   };
+
+  // Drone: `clock` runs on real time; `blend` eases the camera onto the path.
+  const drone = { clock: 0, blend: 1, fromPos: new THREE.Vector3(), fromQuat: new THREE.Quaternion(), target: new THREE.Vector3() };
+  const _qTo = new THREE.Quaternion();
 
   const _offset = new THREE.Vector3();
   const _fwd = new THREE.Vector3();
@@ -139,6 +165,9 @@ export function createCameraRig({ camera, applyTop, onManual = () => {}, onMode 
         orbit.pitch = PITCH_MAX;
         orbit.yaw = 0;
         takeCamera();
+      } else if (mode === 'drone') {
+        // Take over from the drone exactly where it is, orbiting its look-at point.
+        captureOrbit(drone.target);
       } else if (mode === 'free') {
         // Orbit around the point the free camera is looking at, on the ground.
         const dir = camera.getWorldDirection(new THREE.Vector3());
@@ -227,6 +256,20 @@ export function createCameraRig({ camera, applyTop, onManual = () => {}, onMode 
       applyFree();
     },
 
+    /** Toggle the cinematic drone path (M6-07). Leaving it keeps the camera where it is. */
+    toggleDrone() {
+      if (mode === 'drone') {
+        rig.beginOrbit();
+        return;
+      }
+      if (mode === 'top') takeCamera();
+      else if (mode === 'follow') chase.id = null;
+      drone.fromPos.copy(camera.position);
+      drone.fromQuat.copy(camera.quaternion);
+      drone.blend = 0;
+      setMode('drone');
+    },
+
     /** Lock onto a vehicle. `source` says which world's vehicle it is. */
     follow(id, source = 'live') {
       if (id === null || id === undefined) return;
@@ -267,6 +310,19 @@ export function createCameraRig({ camera, applyTop, onManual = () => {}, onMode 
      *        sim-space pose of a vehicle (x east, y north, heading in radians), or null if it is gone
      */
     update(dt, resolve) {
+      if (mode === 'drone') {
+        drone.clock += dt;
+        drone.blend = Math.min(1, drone.blend + dt / DRONE_BLEND_SECONDS);
+        const pose = dronePose(drone.clock);
+        drone.target.copy(pose.target);
+        const k = drone.blend * drone.blend * (3 - 2 * drone.blend); // smoothstep
+        camera.position.copy(pose.position);
+        camera.lookAt(pose.target);
+        _qTo.copy(camera.quaternion);
+        camera.position.lerpVectors(drone.fromPos, pose.position, k);
+        camera.quaternion.slerpQuaternions(drone.fromQuat, _qTo, k);
+        return;
+      }
       if (mode !== 'follow') return;
       const pose = resolve(chase.id, chase.source);
       if (!pose) {

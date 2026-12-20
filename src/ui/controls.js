@@ -6,6 +6,7 @@
 //   click a car        follow it (raycast on the instanced bodies)
 //   Esc                release the follow lock; if not following, back to top-down
 //   T                  top-down view
+//   D                  cinematic drone camera (slow pan around the junction; any drag takes over)
 //   F                  free-look fly camera (WASD to move, Q/E down/up, hold Shift to go faster)
 //   L                  toggle message link arcs
 //   V                  toggle side-by-side baseline vs V2X
@@ -93,6 +94,7 @@ export function bindControls({ rig, actions }) {
       if (!rig.release()) rig.setTop();
     } else if (k === 't') rig.setTop();
     else if (k === 'f') rig.toggleFree();
+    else if (k === 'd') rig.toggleDrone();
     else if (k === 'l') actions.toggleLinks();
     else if (k === 'v') actions.toggleSplit();
   };

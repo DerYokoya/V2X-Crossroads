@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { createCameraRig } from './cameraRig.js';
+import { createCameraRig, dronePose } from './cameraRig.js';
 
 const HEIGHT = 270;
 
@@ -189,5 +189,85 @@ describe('camera rig: free-look (M6-05)', () => {
     rig.toggleFree();
     rig.toggleFree();
     expect(rig.mode).toBe('orbit');
+  });
+});
+
+describe('camera rig: cinematic drone (M6-07)', () => {
+  it('the path is slow and smooth: bounded speed, bounded acceleration, no jumps', () => {
+    const dt = 1 / 30;
+    let prev = dronePose(0).position;
+    let prevV = null;
+    let maxSpeed = 0;
+    let maxAccel = 0;
+    for (let t = dt; t < 600; t += dt) {
+      const p = dronePose(t).position;
+      const v = p.clone().sub(prev).divideScalar(dt);
+      maxSpeed = Math.max(maxSpeed, v.length());
+      if (prevV) maxAccel = Math.max(maxAccel, v.clone().sub(prevV).length() / dt);
+      prev = p;
+      prevV = v;
+    }
+    expect(maxSpeed).toBeLessThan(8); // m/s: a slow pan
+    expect(maxAccel).toBeLessThan(0.6); // m/s^2: gentle, no sudden swings
+  });
+
+  it('stays in a cinematic envelope: well above the ground, never closer than the junction, never far', () => {
+    for (let t = 0; t < 1200; t += 0.5) {
+      const { position, target } = dronePose(t);
+      expect(position.y).toBeGreaterThan(20);
+      expect(position.y).toBeLessThan(60);
+      const r = Math.hypot(position.x, position.z);
+      expect(r).toBeGreaterThan(50);
+      expect(r).toBeLessThan(120);
+      expect(target.length()).toBeLessThan(20); // always looking at the junction area
+    }
+  });
+
+  it('is a function of time only (same clock, same shot)', () => {
+    expect(dronePose(37.5).position.toArray()).toEqual(dronePose(37.5).position.toArray());
+  });
+
+  it('glides in from the current view without a jump, then rides the path', () => {
+    const { rig, camera } = setup();
+    const before = camera.position.clone();
+    rig.toggleDrone();
+    expect(rig.mode).toBe('drone');
+    rig.update(1 / 60, () => null);
+    expect(camera.position.distanceTo(before)).toBeLessThan(2); // first frame barely moves
+    for (let i = 0; i < 60 * 4; i++) rig.update(1 / 60, () => null);
+    expect(camera.position.y).toBeLessThan(70); // arrived at the drone altitude, not the 270 m top-down
+    expect(camera.position.y).toBeGreaterThan(20);
+  });
+
+  it('keeps looking at the junction while it flies', () => {
+    const { rig, camera } = setup();
+    rig.toggleDrone();
+    for (let i = 0; i < 60 * 20; i++) rig.update(1 / 60, () => null);
+    const dir = camera.getWorldDirection(new THREE.Vector3());
+    const toCentre = new THREE.Vector3().sub(camera.position).normalize();
+    expect(dir.dot(toCentre)).toBeGreaterThan(0.97);
+  });
+
+  it('toggling again, or dragging, hands control back in place', () => {
+    const { rig, camera } = setup();
+    rig.toggleDrone();
+    for (let i = 0; i < 60 * 5; i++) rig.update(1 / 60, () => null);
+    const here = camera.position.clone();
+    rig.toggleDrone();
+    expect(rig.mode).toBe('orbit');
+    expect(camera.position.distanceTo(here)).toBeLessThan(0.5);
+
+    rig.toggleDrone();
+    for (let i = 0; i < 60 * 5; i++) rig.update(1 / 60, () => null);
+    rig.orbitBy(30, 0); // a drag takes over
+    expect(rig.mode).toBe('orbit');
+  });
+
+  it('Escape-style setTop from the drone restores the top-down view', () => {
+    const { rig, applyTop } = setup();
+    rig.toggleDrone();
+    rig.setTop();
+    expect(rig.mode).toBe('top');
+    expect(applyTop).toHaveBeenCalled();
   });
 });
