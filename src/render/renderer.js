@@ -24,6 +24,7 @@ import { PALETTE, GLOW, vehicleStyle, signalLamp } from './palette.js';
 import { fogRange } from './fog.js';
 import { enableRadialFog } from './radialFog.js';
 import { createPostFx, BLOOM_DEFAULTS } from './postfx.js';
+import { makeBlobTexture, shadowFootprint } from './blobShadow.js';
 
 const MAX_VEHICLES = 1024;
 const MAX_PEDESTRIANS = 256;
@@ -37,7 +38,7 @@ const FRAME_MARGIN = 0.62;
 const DEFAULT_PIXEL_RATIO_CAP = 1.5;
 
 // y offsets (m) that stack the flat ground layers without z-fighting.
-const Y = { road: 0.06, junction: 0.07, marks: 0.12, bar: 0.16 };
+const Y = { road: 0.06, junction: 0.07, shadow: 0.09, marks: 0.12, bar: 0.16 };
 
 function toThree(x, y) {
   return { x, z: -y };
@@ -80,6 +81,7 @@ export function createRenderer({
   canvas,
   bloom = {},
   pixelRatioCap = DEFAULT_PIXEL_RATIO_CAP,
+  shadows = true,
 }) {
   if (!enableRadialFog()) {
     console.warn('radial fog patch did not apply; the map edge will not fade (three.js fog chunk changed)');
@@ -197,6 +199,28 @@ export function createRenderer({
 
     signalParts[id] = { bar, lamp };
   }
+
+  // ---- blob shadows (M6-08) ----------------------------------------------
+  // One instanced soft ellipse per vehicle and pedestrian, just above the road
+  // surface and below the lane markings. Black, transparent, no depth write.
+  const shadowMesh = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({
+      map: makeBlobTexture(),
+      color: 0x000000,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+    MAX_VEHICLES + MAX_PEDESTRIANS,
+  );
+  shadowMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  shadowMesh.frustumCulled = false;
+  shadowMesh.renderOrder = -1; // under everything else that is transparent
+  shadowMesh.count = 0;
+  shadowMesh.visible = shadows;
+  scene.add(shadowMesh);
 
   // ---- vehicles ----------------------------------------------------------
   const bodyMesh = new THREE.InstancedMesh(
@@ -324,6 +348,7 @@ export function createRenderer({
   const raycaster = new THREE.Raycaster();
   const _v = new THREE.Vector3();
   let lastList = []; // vehicles in instance order, for picking
+  let shadowsOn = shadows;
 
   // The accent plates cover far more pixels when the camera is close, so the
   // same bloom looks much heavier in a chase or low orbit view. Scale the
@@ -384,6 +409,15 @@ export function createRenderer({
         dummy.updateMatrix();
         accentMesh.setMatrixAt(i, dummy.matrix);
 
+        if (shadowsOn) {
+          const sh = shadowFootprint({ x: t.x, z: t.z, width: v.width, length: v.length, height: h });
+          dummy.position.set(sh.x, Y.shadow, sh.z);
+          dummy.rotation.set(0, yaw, 0);
+          dummy.scale.set(sh.sx, 1, sh.sz);
+          dummy.updateMatrix();
+          shadowMesh.setMatrixAt(i, dummy.matrix);
+        }
+
         if (followId !== null && v.id === followId) {
           selectRing.visible = true;
           selectRing.position.set(t.x, 0.2, t.z);
@@ -405,7 +439,17 @@ export function createRenderer({
         dummy.position.set(t.x, 0.95, t.z);
         dummy.updateMatrix();
         pedMesh.setMatrixAt(i, dummy.matrix);
+        if (shadowsOn) {
+          dummy.position.set(t.x - 0.3, Y.shadow, t.z - 0.2);
+          dummy.scale.set(2.2, 1, 2.2);
+          dummy.updateMatrix();
+          shadowMesh.setMatrixAt(n + i, dummy.matrix);
+          dummy.scale.set(1, 1, 1);
+        }
       }
+      shadowMesh.count = shadowsOn ? n + pn : 0;
+      shadowMesh.visible = shadowsOn;
+      shadowMesh.instanceMatrix.needsUpdate = true;
       pedMesh.instanceMatrix.needsUpdate = true;
 
       if (w.signal) {
@@ -488,6 +532,14 @@ export function createRenderer({
         }
       }
       return best;
+    },
+
+    /** Blob shadows on or off (they are cheap, but a weak GPU may prefer off). */
+    setShadows(on) {
+      shadowsOn = on;
+    },
+    getShadows() {
+      return shadowsOn;
     },
 
     /** Update bloom {strength, radius, threshold}; strength 0 turns it off. */
