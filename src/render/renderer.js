@@ -11,10 +11,13 @@
 // the screen. It is a perspective camera (not orthographic) because distance
 // fog needs depth that varies across the ground plane.
 //
-// Vehicles are two instanced draw calls: a lit body whose colour says whether
-// the car has a V2X radio, plus a thin unlit "accent plate" on the roof that
-// carries the glow (cyan V2X, amber alert/emergency, crimson conflict). Cars
-// without an accent get a zero-scale plate, so the cost is flat in vehicles.
+// Vehicles are a handful of instanced meshes: a lit body whose colour says
+// whether the car has a V2X radio, a cabin on top (white texture pixels take
+// the body colour, glass stays dark), four wheels, and a thin unlit "accent
+// plate" on the roof that carries the glow (cyan V2X, amber alert/emergency,
+// crimson conflict). Cars without an accent get a zero-scale plate. Each mesh
+// is one draw call, except the cabin, whose six box faces draw as six groups,
+// so the cost is flat in the number of vehicles.
 
 import * as THREE from 'three';
 import { vehiclePose } from '../agents/vehicle.js';

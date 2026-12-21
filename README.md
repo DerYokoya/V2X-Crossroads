@@ -8,7 +8,7 @@ Built solo for the UrbanForge Hackathon (track: Smart Transportation).
 
 ![V2X Crossroads live view: gray cars have no V2X radio, cyan cars do; cyan arcs are delivered messages, amber arcs ending in a cross are dropped packets](docs/images/02-hud-top-down.png)
 
-**Live demo:** _add the GitHub Pages URL here after deploying (M7-05)_
+**Live demo:** <https://deryokoya.github.io/V2X-Crossroads/>
 
 ## What the experiments found
 
