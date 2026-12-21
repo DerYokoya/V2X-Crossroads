@@ -16,7 +16,7 @@ By end of Dec 19 all of these must be true:
 
 Format: **ID. Title** `Priority` with acceptance criteria (AC).
 
-Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note of what remains) · no circle = not started.
+Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note of what remains) · 🔴 not started.
 
 ### Milestone 1: Working intersection (Dec 18-19)
 
@@ -220,11 +220,11 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: at least 5 visuals including the headline chart and a HUD shot.
 
-**M7-04. Demo video (2-3 min)** `High`
+**🔴 M7-04. Demo video (2-3 min)** `High`
 
 - AC: shows live sim, V2X toggle, adoption sweep result, and key findings. Doubles as the YouTube video.
 
-**🟡 M7-05. Deploy to GitHub Pages** `Essential` — workflow rewritten for `main` and verified under a sub-path locally; still needs Pages source set to "GitHub Actions" and a check of the public URL on a fresh browser
+**🟢 M7-05. Deploy to GitHub Pages** `Essential` — workflow rewritten for `main` and verified under a sub-path locally; still needs Pages source set to "GitHub Actions" and a check of the public URL on a fresh browser
 
 - AC: public URL works on a fresh browser; Actions workflow builds from main.
 
@@ -232,6 +232,6 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: fresh clone builds; determinism test passes; all links work; limitations stated honestly.
 
-**M7-07. Submit on Devpost by noon Dec 28** `Essential`
+**🔴 M7-07. Submit on Devpost by noon Dec 28** `Essential`
 
 - AC: submission confirmed before 3:00 PM EST deadline, with all required fields complete.
