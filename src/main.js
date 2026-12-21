@@ -125,7 +125,8 @@ const hud = createHud({
 });
 
 // Precomputed experiment results (M6-09). The chart marks the live adoption rate.
-createResultsPanel({ root: document.getElementById('hud-root'), getLivePenetration: () => pair.live.penetrationRate });
+const resultsPanel = createResultsPanel({ root: document.getElementById('hud-root'), getLivePenetration: () => pair.live.penetrationRate });
+if (params.get('results') === '1') resultsPanel.open();
 
 const controls = bindControls({
   rig,

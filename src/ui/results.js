@@ -120,8 +120,11 @@ function overviewTable() {
  * @param {() => number|null} [o.getLivePenetration] current live adoption (0..1) for the chart marker
  */
 export function createResultsPanel({ root, getLivePenetration = () => null }) {
-  let tab = 'adoption';
-  let metricKey = 'avgDelaySeconds';
+  // ?results=1 opens the panel; ?rtab=adoption|demand|all and ?metric=<key>
+  // preselect the tab/metric (used for screenshots and the demo).
+  const q = new URLSearchParams(window.location.search);
+  let tab = TABS.some((t) => t.id === q.get('rtab')) ? q.get('rtab') : 'adoption';
+  let metricKey = METRICS.some((m) => m.key === q.get('metric')) ? q.get('metric') : 'avgDelaySeconds';
 
   const button = el('button', 'results-btn', 'Results');
   button.type = 'button';
