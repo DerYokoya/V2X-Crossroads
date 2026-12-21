@@ -21,6 +21,7 @@
 <line x1="70" y1="30" x2="870" y2="30" stroke="#eee"/>
 <text x="870" y="416" text-anchor="middle" fill="#555">1.00</text>
 <text x="62" y="34" text-anchor="end" fill="#555">46.1</text>
+<line x1="70" y1="124.95093885752846" x2="870" y2="124.95093885752846" stroke="#888" stroke-dasharray="4 3"/>
 <text x="450" y="448" text-anchor="middle" fill="#333">V2X penetration rate</text>
 <text x="14" y="230" text-anchor="middle" fill="#333" transform="rotate(-90 14 230)">TTC events per run</text>
 <polygon points="70,124.95093885752846 270,128.27275802007472 470,104.99921644901013 670,55.51724137931029 870,55.56899983574118 870,180.94265355865366 670,177.24514920529907 470,191.006233619342 270,189.15705096133678 70,124.95093885752846" fill="#d62728" fill-opacity="0.15"/>

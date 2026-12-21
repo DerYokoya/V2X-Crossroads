@@ -21,6 +21,7 @@
 <line x1="70" y1="30" x2="870" y2="30" stroke="#eee"/>
 <text x="870" y="416" text-anchor="middle" fill="#555">250.00</text>
 <text x="62" y="34" text-anchor="end" fill="#555">1.7</text>
+<line x1="70" y1="64.5850433859834" x2="870" y2="64.5850433859834" stroke="#888" stroke-dasharray="4 3"/>
 <text x="450" y="448" text-anchor="middle" fill="#333">demand (veh/h/approach)</text>
 <text x="14" y="230" text-anchor="middle" fill="#333" transform="rotate(-90 14 230)">delay difference (s)</text>
 <polygon points="70,59.50665264764592 270,55.517241379310406 470,64.49111577960826 670,65.11189194193179 870,128.26362092701697 870,374.48275862068965 670,124.45730943252704 470,79.8203785801038 270,66.74355220384075 70,63.90116495216779" fill="#1f77b4" fill-opacity="0.15"/>

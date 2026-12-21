@@ -56,6 +56,8 @@ function lineChart({ title, xLabel, yLabel, series, yDomain }) {
     parts.push(`<text x="${gx}" y="${H - PAD.b + 16}" text-anchor="middle" fill="#555">${xv.toFixed(2)}</text>`);
     parts.push(`<text x="${PAD.l - 8}" y="${gy + 4}" text-anchor="end" fill="#555">${yv.toFixed(1)}</text>`);
   }
+  // zero line: the sign of the effect is the point of every chart here
+  if (y0 < 0 && y1 > 0) parts.push(`<line x1="${PAD.l}" y1="${py(0)}" x2="${W - PAD.r}" y2="${py(0)}" stroke="#888" stroke-dasharray="4 3"/>`);
   parts.push(`<text x="${W / 2}" y="${H - 12}" text-anchor="middle" fill="#333">${esc(xLabel)}</text>`);
   parts.push(`<text x="14" y="${H / 2}" text-anchor="middle" fill="#333" transform="rotate(-90 14 ${H / 2})">${esc(yLabel)}</text>`);
 
@@ -144,11 +146,14 @@ export function findingsCharts(dir, outDir) {
     .sort((a, b) => a.x - b.x);
   const line = (name, color, points) => ({ name, color, points });
 
+  // y-range comes from the data (CI bands included, zero always visible), so the
+  // chart stays readable whichever direction the effect goes.
+  const headline = [{ x: 0, y: 0, hi: 0 }, ...pts(F.e2, 'x', 'avgDelaySeconds')];
   writeChart(outDir, 'headline-benefit', lineChart({
     title: 'Headline: V2X effect on delay vs penetration (paired, + = V2X worse)',
     xLabel: 'V2X penetration rate', yLabel: 'delay difference (s)',
-    series: [line('delay', '#1f77b4', [{ x: 0, y: 0, hi: 0 }, ...pts(F.e2, 'x', 'avgDelaySeconds')])],
-    yDomain: [-1, 8],
+    series: [line('delay', '#1f77b4', headline)],
+    yDomain: [Math.min(0, ...headline.map((p) => p.y - p.hi)), Math.max(0, ...headline.map((p) => p.y + p.hi))],
   }));
   writeChart(outDir, 'e2-ped-strikes', lineChart({
     title: 'E2: pedestrian strikes vs penetration (paired, + = V2X worse)',

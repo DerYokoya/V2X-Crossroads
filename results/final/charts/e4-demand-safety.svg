@@ -21,6 +21,7 @@
 <line x1="70" y1="30" x2="870" y2="30" stroke="#eee"/>
 <text x="870" y="416" text-anchor="middle" fill="#555">250.00</text>
 <text x="62" y="34" text-anchor="end" fill="#555">330.0</text>
+<line x1="70" y1="170.90539739578043" x2="870" y2="170.90539739578043" stroke="#888" stroke-dasharray="4 3"/>
 <text x="450" y="448" text-anchor="middle" fill="#333">demand (veh/h/approach)</text>
 <text x="14" y="230" text-anchor="middle" fill="#333" transform="rotate(-90 14 230)">TTC events per run</text>
 <polygon points="70,170.80116334325842 270,171.5596989149873 470,167.94508559475696 670,138.09760770410787 870,55.51724137931035 870,374.48275862068965 670,191.72879218985688 470,180.81153426809476 270,176.3713925582438 70,172.23369078463645" fill="#d62728" fill-opacity="0.15"/>

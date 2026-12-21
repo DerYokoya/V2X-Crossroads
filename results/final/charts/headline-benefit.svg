@@ -4,32 +4,33 @@
 <line x1="70" y1="30" x2="70" y2="400" stroke="#ddd"/>
 <line x1="70" y1="400" x2="870" y2="400" stroke="#eee"/>
 <text x="70" y="416" text-anchor="middle" fill="#555">0.00</text>
-<text x="62" y="404" text-anchor="end" fill="#555">-1.7</text>
+<text x="62" y="404" text-anchor="end" fill="#555">-2.8</text>
 <line x1="270" y1="30" x2="270" y2="400" stroke="#ddd"/>
 <line x1="70" y1="307.5" x2="870" y2="307.5" stroke="#eee"/>
 <text x="270" y="416" text-anchor="middle" fill="#555">0.25</text>
-<text x="62" y="311.5" text-anchor="end" fill="#555">0.9</text>
+<text x="62" y="311.5" text-anchor="end" fill="#555">-2.0</text>
 <line x1="470" y1="30" x2="470" y2="400" stroke="#ddd"/>
 <line x1="70" y1="215" x2="870" y2="215" stroke="#eee"/>
 <text x="470" y="416" text-anchor="middle" fill="#555">0.50</text>
-<text x="62" y="219" text-anchor="end" fill="#555">3.5</text>
+<text x="62" y="219" text-anchor="end" fill="#555">-1.3</text>
 <line x1="670" y1="30" x2="670" y2="400" stroke="#ddd"/>
 <line x1="70" y1="122.5" x2="870" y2="122.5" stroke="#eee"/>
 <text x="670" y="416" text-anchor="middle" fill="#555">0.75</text>
-<text x="62" y="126.5" text-anchor="end" fill="#555">6.1</text>
+<text x="62" y="126.5" text-anchor="end" fill="#555">-0.5</text>
 <line x1="870" y1="30" x2="870" y2="400" stroke="#ddd"/>
 <line x1="70" y1="30" x2="870" y2="30" stroke="#eee"/>
 <text x="870" y="416" text-anchor="middle" fill="#555">1.00</text>
-<text x="62" y="34" text-anchor="end" fill="#555">8.7</text>
+<text x="62" y="34" text-anchor="end" fill="#555">0.3</text>
+<line x1="70" y1="64.43658634015804" x2="870" y2="64.43658634015804" stroke="#888" stroke-dasharray="4 3"/>
 <text x="450" y="448" text-anchor="middle" fill="#333">V2X penetration rate</text>
 <text x="14" y="230" text-anchor="middle" fill="#333" transform="rotate(-90 14 230)">delay difference (s)</text>
-<polygon points="70,339.04214559386975 270,336.4015898662726 470,344.5832382758957 670,352.2727166437711 870,380.68580694266944 870,430.8307466210359 670,399.9349030187541 470,387.6908043336757 270,372.90625641412214 70,339.04214559386975" fill="#1f77b4" fill-opacity="0.15"/>
-<path d="M70,339.04214559386975 L270,354.65392314019743 L470,366.1370213047857 L670,376.1038098312626 L870,405.75827678185266" fill="none" stroke="#1f77b4" stroke-width="2"/>
-<circle cx="70" cy="339.04214559386975" r="3.5" fill="#1f77b4"/>
-<circle cx="270" cy="354.65392314019743" r="3.5" fill="#1f77b4"/>
-<circle cx="470" cy="366.1370213047857" r="3.5" fill="#1f77b4"/>
-<circle cx="670" cy="376.1038098312626" r="3.5" fill="#1f77b4"/>
-<circle cx="870" cy="405.75827678185266" r="3.5" fill="#1f77b4"/>
+<polygon points="70,64.43658634015804 270,55.51724137931029 470,83.1534483152671 670,109.12718915143154 870,205.1017414515288 870,374.48275862068965 670,270.12189091958646 470,228.76342278899472 270,178.8237522846039 70,64.43658634015804" fill="#1f77b4" fill-opacity="0.15"/>
+<path d="M70,64.43658634015804 L270,117.17049683195711 L470,155.95843555213094 L670,189.624540035509 L870,289.79225003610924" fill="none" stroke="#1f77b4" stroke-width="2"/>
+<circle cx="70" cy="64.43658634015804" r="3.5" fill="#1f77b4"/>
+<circle cx="270" cy="117.17049683195711" r="3.5" fill="#1f77b4"/>
+<circle cx="470" cy="155.95843555213094" r="3.5" fill="#1f77b4"/>
+<circle cx="670" cy="189.624540035509" r="3.5" fill="#1f77b4"/>
+<circle cx="870" cy="289.79225003610924" r="3.5" fill="#1f77b4"/>
 <rect x="80" y="34" width="10" height="10" fill="#1f77b4"/>
 <text x="94" y="43" fill="#333">delay</text>
 </svg>
