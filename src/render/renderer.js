@@ -30,6 +30,14 @@ const MAX_VEHICLES = 1024;
 const MAX_PEDESTRIANS = 256;
 const BODY_HEIGHT = { car: 1.5, van: 1.9, truck: 2.8, emergency: 2.2 };
 const WHEEL_RADIUS = { car: 0.36, van: 0.4, truck: 0.55, emergency: 0.42 };
+// Cabin length and centre offset, as fractions of vehicle length (+ is forward).
+const CABIN = {
+  car: { len: 0.5, off: -0.07 },
+  van: { len: 0.72, off: -0.08 },
+  truck: { len: 0.24, off: 0.36 },
+  emergency: { len: 0.62, off: -0.04 },
+};
+const CABIN_SHARE = 0.45; // part of the vehicle height taken by the cabin
 const BUILDING_HEIGHT = 14;
 const FOV = 40; // degrees, vertical
 // Visible half-height as a multiple of the network extent. The 150 m approach
@@ -247,6 +255,36 @@ export function createRenderer({
   accentMesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
   scene.add(accentMesh);
 
+  // Cabin: white texture pixels take the body colour, glass stays dark.
+  function glassMaterial(panes) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 128, 64);
+    ctx.fillStyle = '#18242e';
+    for (const [x, w] of panes) ctx.fillRect(x, 10, w, 46);
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshLambertMaterial({ map });
+  }
+  const side = glassMaterial([[10, 50], [68, 50]]);
+  const end = glassMaterial([[12, 104]]);
+  const roof = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  // BoxGeometry face order: +x, -x, +y, -y, +z (front), -z (back).
+  const cabinMesh = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    [side, side, roof, roof, end, end],
+    MAX_VEHICLES,
+  );
+  cabinMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  cabinMesh.frustumCulled = false;
+  for (let i = 0; i < MAX_VEHICLES; i++) cabinMesh.setColorAt(i, _c);
+  cabinMesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
+  cabinMesh.count = 0;
+  scene.add(cabinMesh);
+
   // Four wheels per vehicle in one instanced draw call, axles along local X.
   const wheelMesh = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(1, 1, 1, 12).rotateZ(Math.PI / 2),
@@ -262,6 +300,7 @@ export function createRenderer({
   // that move every frame that cache goes stale. Give it a fixed sphere that
   // covers the whole scene so picking always tests the live instance matrices.
   bodyMesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), extent * 3);
+  cabinMesh.boundingSphere = bodyMesh.boundingSphere;
 
   // Selection ring under the followed vehicle (M6-05).
   const selectRing = new THREE.Mesh(
@@ -396,6 +435,7 @@ export function createRenderer({
       bodyMesh.count = n;
       accentMesh.count = n;
       wheelMesh.count = n * 4;
+      cabinMesh.count = n;
       for (let i = 0; i < n; i++) {
         const v = list[i];
         const p = vehiclePose(network, v);
@@ -408,16 +448,28 @@ export function createRenderer({
         const r = WHEEL_RADIUS[v.type] ?? WHEEL_RADIUS.car;
         const lift = r * 0.8; // body rides just below the top of the wheels
 
-        dummy.position.set(t.x, h / 2 + lift, t.z);
+        const cab = CABIN[v.type] ?? CABIN.car;
+        const bodyH = h * (1 - CABIN_SHARE);
+        const cabinH = h * CABIN_SHARE;
+        const cx = t.x + Math.sin(yaw) * cab.off * v.length;
+        const cz = t.z + Math.cos(yaw) * cab.off * v.length;
+
+        dummy.position.set(t.x, bodyH / 2 + lift, t.z);
         dummy.rotation.set(0, yaw, 0);
-        dummy.scale.set(v.width, h, v.length);
+        dummy.scale.set(v.width, bodyH, v.length);
         dummy.updateMatrix();
         bodyMesh.setMatrixAt(i, dummy.matrix);
         bodyMesh.setColorAt(i, hdr(style.body));
 
+        dummy.position.set(cx, bodyH + cabinH / 2 + lift, cz);
+        dummy.scale.set(v.width * 0.86, cabinH, v.length * cab.len);
+        dummy.updateMatrix();
+        cabinMesh.setMatrixAt(i, dummy.matrix);
+        cabinMesh.setColorAt(i, hdr(style.body));
+
         if (style.accent !== null) {
-          dummy.position.set(t.x, h + lift + 0.06, t.z);
-          dummy.scale.set(v.width * 0.78, 0.14, v.length * 0.55);
+          dummy.position.set(cx, h + lift + 0.06, cz);
+          dummy.scale.set(v.width * 0.7, 0.14, v.length * cab.len * 0.8);
           accentMesh.setColorAt(i, hdr(style.accent, style.glow));
         } else {
           dummy.scale.set(0, 0, 0); // no accent: zero-size plate, nothing drawn
@@ -457,6 +509,8 @@ export function createRenderer({
       accentMesh.instanceMatrix.needsUpdate = true;
       accentMesh.instanceColor.needsUpdate = true;
       wheelMesh.instanceMatrix.needsUpdate = true;
+      cabinMesh.instanceMatrix.needsUpdate = true;
+      cabinMesh.instanceColor.needsUpdate = true;
 
       const peds = w.pedestrians ?? [];
       const pn = Math.min(peds.length, MAX_PEDESTRIANS);
@@ -541,7 +595,7 @@ export function createRenderer({
       const ny = -((clientY - rect.top) / rect.height) * 2 + 1;
       camera.updateMatrixWorld();
       raycaster.setFromCamera({ x: nx, y: ny }, camera);
-      const hit = raycaster.intersectObject(bodyMesh, false)[0];
+      const hit = raycaster.intersectObjects([bodyMesh, cabinMesh], false)[0];
       if (hit && hit.instanceId !== undefined && lastList[hit.instanceId]) {
         return lastList[hit.instanceId].id;
       }
