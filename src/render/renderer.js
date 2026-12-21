@@ -29,6 +29,7 @@ import { makeBlobTexture, shadowFootprint } from './blobShadow.js';
 const MAX_VEHICLES = 1024;
 const MAX_PEDESTRIANS = 256;
 const BODY_HEIGHT = { car: 1.5, van: 1.9, truck: 2.8, emergency: 2.2 };
+const WHEEL_RADIUS = { car: 0.36, van: 0.4, truck: 0.55, emergency: 0.42 };
 const BUILDING_HEIGHT = 14;
 const FOV = 40; // degrees, vertical
 // Visible half-height as a multiple of the network extent. The 150 m approach
@@ -246,6 +247,17 @@ export function createRenderer({
   accentMesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
   scene.add(accentMesh);
 
+  // Four wheels per vehicle in one instanced draw call, axles along local X.
+  const wheelMesh = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(1, 1, 1, 12).rotateZ(Math.PI / 2),
+    new THREE.MeshLambertMaterial({ color: 0x15171a }),
+    MAX_VEHICLES * 4,
+  );
+  wheelMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  wheelMesh.frustumCulled = false;
+  wheelMesh.count = 0;
+  scene.add(wheelMesh);
+
   // InstancedMesh.raycast caches a bounding sphere on first use; with instances
   // that move every frame that cache goes stale. Give it a fixed sphere that
   // covers the whole scene so picking always tests the live instance matrices.
@@ -383,6 +395,7 @@ export function createRenderer({
       const n = Math.min(list.length, MAX_VEHICLES);
       bodyMesh.count = n;
       accentMesh.count = n;
+      wheelMesh.count = n * 4;
       for (let i = 0; i < n; i++) {
         const v = list[i];
         const p = vehiclePose(network, v);
@@ -392,7 +405,10 @@ export function createRenderer({
         // +Z of the box is the front; rotate so it points along travel heading.
         const yaw = Math.atan2(Math.cos(p.heading), -Math.sin(p.heading));
 
-        dummy.position.set(t.x, h / 2 + 0.1, t.z);
+        const r = WHEEL_RADIUS[v.type] ?? WHEEL_RADIUS.car;
+        const lift = r * 0.8; // body rides just below the top of the wheels
+
+        dummy.position.set(t.x, h / 2 + lift, t.z);
         dummy.rotation.set(0, yaw, 0);
         dummy.scale.set(v.width, h, v.length);
         dummy.updateMatrix();
@@ -400,7 +416,7 @@ export function createRenderer({
         bodyMesh.setColorAt(i, hdr(style.body));
 
         if (style.accent !== null) {
-          dummy.position.set(t.x, h + 0.16, t.z);
+          dummy.position.set(t.x, h + lift + 0.06, t.z);
           dummy.scale.set(v.width * 0.78, 0.14, v.length * 0.55);
           accentMesh.setColorAt(i, hdr(style.accent, style.glow));
         } else {
@@ -408,6 +424,18 @@ export function createRenderer({
         }
         dummy.updateMatrix();
         accentMesh.setMatrixAt(i, dummy.matrix);
+
+        const cos = Math.cos(yaw);
+        const sin = Math.sin(yaw);
+        for (let k = 0; k < 4; k++) {
+          const lx = (k & 1 ? 0.5 : -0.5) * v.width;
+          const lz = (k & 2 ? 0.32 : -0.32) * v.length;
+          dummy.position.set(t.x + lx * cos + lz * sin, r, t.z - lx * sin + lz * cos);
+          dummy.rotation.set(0, yaw, 0);
+          dummy.scale.set(0.28, r, r);
+          dummy.updateMatrix();
+          wheelMesh.setMatrixAt(i * 4 + k, dummy.matrix);
+        }
 
         if (shadowsOn) {
           const sh = shadowFootprint({ x: t.x, z: t.z, width: v.width, length: v.length, height: h });
@@ -428,6 +456,7 @@ export function createRenderer({
       bodyMesh.instanceColor.needsUpdate = true;
       accentMesh.instanceMatrix.needsUpdate = true;
       accentMesh.instanceColor.needsUpdate = true;
+      wheelMesh.instanceMatrix.needsUpdate = true;
 
       const peds = w.pedestrians ?? [];
       const pn = Math.min(peds.length, MAX_PEDESTRIANS);
