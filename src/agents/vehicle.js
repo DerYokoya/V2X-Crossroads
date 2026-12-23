@@ -101,7 +101,6 @@ export function createVehicle({
     psmPeds: null, // latest PSM per pedestrian id for crosswalk yield (M4-02)
     peerBsm: null, // delivered BSM times per sender, for platooning (M4-03)
     obs: [], // ring of recent observations {t, gap, leadV, hold}
-    // Filled in by later issues: equipped flag (M3-03), driver params (M2-01).
   };
 }
 

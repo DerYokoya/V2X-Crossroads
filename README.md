@@ -6,7 +6,7 @@ Vehicles, pedestrians and emergency vehicles exchange typed messages (BSM, SPaT,
 
 Built solo for the UrbanForge Hackathon (track: Smart Transportation).
 
-![V2X Crossroads live view: gray cars have no V2X radio, cyan cars do; cyan arcs are delivered messages, amber arcs ending in a cross are dropped packets](docs/images//10-drone-clean.png)
+![V2X Crossroads live view: gray cars have no V2X radio, cyan cars do; cyan arcs are delivered messages, amber arcs ending in a cross are dropped packets](docs/images/10-drone-clean.png)
 
 **Live demo:** <https://deryokoya.github.io/V2X-Crossroads/>
 
@@ -150,3 +150,7 @@ Other limitations:
 ## Credits
 
 Built with [Three.js](https://threejs.org), [Vite](https://vitejs.dev) and [Vitest](https://vitest.dev). Channel defaults sit within published DSRC and C-V2X ranges; all traffic, driver and V2X behavior is implemented in this repository.
+
+## License
+
+[MIT](LICENSE)

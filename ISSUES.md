@@ -212,7 +212,7 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: how to run, how to reproduce experiments, architecture diagram, limitations section.
 
-**🟢 M7-02. Devpost description** `Essential` — draft in `docs/devpost.md` has every required section; still needs author review plus the demo video URL
+**🟢 M7-02. Devpost description** `Essential` — draft in `docs/devpost.md` has every required section; demo video URL added; still needs author review
 
 - AC: title, problem, solution, impact, technical explanation, development process (challenges, lessons, future work), credits.
 
@@ -228,7 +228,7 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: public URL works on a fresh browser; Actions workflow builds from the default branch (`master`).
 
-**🟢 M7-06. Final QA** `Essential` — clean install, build, lint and full suite pass; claim audit done and corrected (see commit); still needs a fresh-clone check on GitHub and the Devpost placeholders filled
+**🟢 M7-06. Final QA** `Essential` — clean install, build, lint and full suite pass; claim audit done and corrected (see commit); Devpost links filled; fresh clone of a3821be passed `npm ci`, lint, build and the determinism test (Dec 23); still needs a check that all public links work
 
 - AC: fresh clone builds; determinism test passes; all links work; limitations stated honestly.
 
