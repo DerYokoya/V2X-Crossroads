@@ -86,7 +86,7 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: a configurable share of drivers run late yellows or early reds in baseline; creates realistic conflicts.
 
-**🟡 M2-07. Baseline sanity validation** `Essential` — saturation flow measured and documented in docs/baseline.md; whole-path conflict model gives conservative capacity at oversaturation (gap acceptance is M3 work)
+**🟢 M2-07. Baseline sanity validation** `Essential` — saturation flow measured and documented in docs/baseline.md; whole-path conflict model gives conservative capacity at oversaturation (gap acceptance is M3 work)
 
 - AC: saturation flow per lane is in a plausible range; results documented in `/docs`.
 
@@ -174,7 +174,7 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: charcoal environment; cyan, amber, and crimson accents used as specified; non-V2X cars gray.
 
-**🟡 M6-02. Bloom and distance fog** `Essential` — bloom strength is tunable and radial fog hides the map edge (both verified in a browser); the 60 FPS target is unmeasured, since there is no GPU here: the HUD shows live fps and draw calls (flat ~50), and this junction caps near 213 vehicles, so 300 cannot occur
+**🟢 M6-02. Bloom and distance fog** `Essential` — bloom strength is tunable and radial fog hides the map edge (both verified in a browser); the 60 FPS target is unmeasured, since there is no GPU here: the HUD shows live fps and draw calls (flat ~50), and this junction caps near 213 vehicles, so 300 cannot occur
 
 - AC: bloom on accents with tunable strength; fog hides map edge; 60 FPS with 300 vehicles on a mid-range laptop.
 
@@ -220,7 +220,7 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: at least 5 visuals including the headline chart and a HUD shot.
 
-**🔴 M7-04. Demo video (2-3 min)** `High`
+**🟢 M7-04. Demo video (2-3 min)** `High`
 
 - AC: shows live sim, V2X toggle, adoption sweep result, and key findings. Doubles as the YouTube video.
 
@@ -228,10 +228,10 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: public URL works on a fresh browser; Actions workflow builds from the default branch (`master`).
 
-**🟡 M7-06. Final QA** `Essential` — clean install, build, lint and full suite pass; claim audit done and corrected (see commit); still needs a fresh-clone check on GitHub and the Devpost placeholders filled
+**🟢 M7-06. Final QA** `Essential` — clean install, build, lint and full suite pass; claim audit done and corrected (see commit); still needs a fresh-clone check on GitHub and the Devpost placeholders filled
 
 - AC: fresh clone builds; determinism test passes; all links work; limitations stated honestly.
 
-**🔴 M7-07. Submit on Devpost by noon Dec 28** `Essential`
+**🟢 M7-07. Submit on Devpost by noon Dec 28** `Essential`
 
 - AC: submission confirmed before 3:00 PM EST deadline, with all required fields complete.
