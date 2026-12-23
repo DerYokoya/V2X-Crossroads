@@ -6,7 +6,7 @@ Vehicles, pedestrians and emergency vehicles exchange typed messages (BSM, SPaT,
 
 Built solo for the UrbanForge Hackathon (track: Smart Transportation).
 
-![V2X Crossroads live view: gray cars have no V2X radio, cyan cars do; cyan arcs are delivered messages, amber arcs ending in a cross are dropped packets](docs/images/02-hud-top-down.png)
+![V2X Crossroads live view: gray cars have no V2X radio, cyan cars do; cyan arcs are delivered messages, amber arcs ending in a cross are dropped packets](docs/images//10-drone-clean.png)
 
 **Live demo:** <https://deryokoya.github.io/V2X-Crossroads/>
 
