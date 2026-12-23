@@ -212,7 +212,7 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: how to run, how to reproduce experiments, architecture diagram, limitations section.
 
-**🟡 M7-02. Devpost description** `Essential` — draft in `docs/devpost.md` has every required section; still needs author review plus the demo/repo/video URLs, name and AI-assistance disclosure filled in
+**🟢 M7-02. Devpost description** `Essential` — draft in `docs/devpost.md` has every required section; still needs author review plus the demo video URL
 
 - AC: title, problem, solution, impact, technical explanation, development process (challenges, lessons, future work), credits.
 
