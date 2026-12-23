@@ -224,9 +224,9 @@ Status: 🟢 done (all AC met and tested) · 🟡 partially done (one-line note 
 
 - AC: shows live sim, V2X toggle, adoption sweep result, and key findings. Doubles as the YouTube video.
 
-**🟢 M7-05. Deploy to GitHub Pages** `Essential` — workflow rewritten for `main` and verified under a sub-path locally; still needs Pages source set to "GitHub Actions" and a check of the public URL on a fresh browser
+**🟢 M7-05. Deploy to GitHub Pages** `Essential` — workflow triggers on `master` (the repo's only branch) and was verified under a sub-path locally; still needs Pages source set to "GitHub Actions" and a check of the public URL on a fresh browser
 
-- AC: public URL works on a fresh browser; Actions workflow builds from main.
+- AC: public URL works on a fresh browser; Actions workflow builds from the default branch (`master`).
 
 **🟡 M7-06. Final QA** `Essential` — clean install, build, lint and full suite pass; claim audit done and corrected (see commit); still needs a fresh-clone check on GitHub and the Devpost placeholders filled
 
