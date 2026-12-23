@@ -70,7 +70,7 @@ JavaScript, Three.js, Vite, Vitest, Node.js, GitHub Pages
 
 - Live demo: https://deryokoya.github.io/V2X-Crossroads/
 - Source code: https://github.com/deryokoya/V2X-Crossroads
-- Demo video: [YouTube URL after M7-04]
+- Demo video: https://youtu.be/oQ-pOeGhz5Q
 
 Quick path for judges (60 seconds): open the demo, press **V** for baseline vs V2X side by side, click a car to follow it, then press **R** to see the adoption chart.
 
